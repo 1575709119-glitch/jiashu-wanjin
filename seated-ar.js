@@ -1,4 +1,4 @@
-import {createWorldAR} from './world-ar.js';
+import {createWorldAR} from './world-ar.js?v=camera4';
 import {createCPUPreview} from './cpu-preview.js';
 import {createWeiAvatar} from './wei-avatar.js?v=mobilelight3';
 import {MarkerTracking} from './marker-tracking.js';

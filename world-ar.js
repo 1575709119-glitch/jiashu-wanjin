@@ -33,7 +33,7 @@ async function motionPermission(){
 }
 export function createWorldAR({host,anchor,placement,onFrame,onStatus,onReady=()=>{},onTrackingLost=()=>{},onError=()=>{}}){
  let stopped=false,running=false,xr=null,canvas=null,worldRoot=null,lock=null,lights=[],abort=new AbortController(),cancelStartup;
- let startupTimer,resizeHandler,reticle;
+ let startupTimer,resizeHandler,reticle,cameraVideo,restoreVideo,completeStartup;
  const messages={scanning:'缓慢扫看地面与凳子，点凳子正下方的地面放置人物。',locked:'人物已定位，可以靠近或左右移动观看。',recovering:'空间定位暂不稳定，请缓慢扫看地面；必要时重新定位。'};
  async function start(){
   if(!globalThis.isSecureContext)throw Error('请通过 HTTPS 网页开始 AR。');
@@ -64,16 +64,32 @@ export function createWorldAR({host,anchor,placement,onFrame,onStatus,onReady=()
        canvas.addEventListener('pointerup',event=>{if(stopped||lock.locked)return;const rect=canvas.getBoundingClientRect();if(!lock.place(view.camera,(event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2))onStatus('暂未找到可靠的地面位置，请缓慢扫看凳子周围的地面后再点。');});
        view.camera.near=.01;view.camera.far=50;view.camera.updateProjectionMatrix();
        view.renderer.toneMapping=T.ACESFilmicToneMapping;view.renderer.toneMappingExposure=.95;
-       running=true;clearTimeout(startupTimer);cancelStartup=null;onReady();onStatus(messages.scanning);resolve();
+       completeStartup=()=>{if(running||stopped)return;running=true;clearTimeout(startupTimer);cancelStartup=null;onReady();onStatus(messages.scanning);resolve();};
       },
       onUpdate:({processCpuResult})=>{
        if(stopped)return;
+       completeStartup?.();
        const reality=processCpuResult?.reality;
        if(reality?.trackingStatus)lock.tracking(reality.trackingStatus,reality.trackingReason);
        if(reticle){const point=lock.point(xr.Threejs.xrScene().camera,0,0);reticle.visible=!!point;if(point)reticle.position.copy(point).y+=.005;}
        onFrame();
       },
-      onCameraStatusChange:({status})=>{if(status==='failed')fail(Error('摄像头无法启动，请允许相机权限并使用系统浏览器。'));},
+      onCameraStatusChange:({status,video})=>{
+       if(stopped)return;
+       if(video&&cameraVideo!==video){
+        restoreVideo?.();cameraVideo=video;
+        const originalStyle=video.getAttribute('style'),originalHidden=video.hidden;
+        restoreVideo=()=>{if(originalStyle===null)video.removeAttribute('style');else video.setAttribute('style',originalStyle);video.hidden=originalHidden;};
+        // Safari suspends offscreen video, even when its frames are consumed by WebGL.
+        video.hidden=false;video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+        Object.assign(video.style,{position:'fixed',inset:'0',width:'100vw',height:'100svh',objectFit:'cover',display:'block',visibility:'visible',opacity:'1',zIndex:'999',pointerEvents:'none',transform:'none'});
+        video.play()?.catch(()=>fail(Error('相机画面播放被阻止，请关闭 AR 后重新点击开始。')));
+       }
+       if(status==='requesting')onStatus('请允许摄像头访问，正在打开后置相机…');
+       if(status==='hasStream')onStatus('相机已连接，正在等待画面…');
+       if(status==='hasVideo')onStatus('相机画面已就绪，正在启动空间定位…');
+       if(status==='failed')fail(Error('摄像头无法启动：请在 Safari 的网站设置中允许摄像头，并关闭其他正在使用相机的页面。'));
+      },
       onException:error=>fail(Error(worldErrorMessage(error))),
       listeners:[
        {event:'reality.trackingstatus',process:({detail})=>lock.tracking(detail.status,detail.reason)}
@@ -92,7 +108,7 @@ export function createWorldAR({host,anchor,placement,onFrame,onStatus,onReady=()
   if(stopped)return;stopped=true;abort.abort();cancelStartup?.();cancelStartup=null;clearTimeout(startupTimer);lock?.dispose();
   if(xr){try{xr.stop();}catch{}try{xr.clearCameraPipelineModules();}catch{}try{xr.Threejs.xrScene()?.renderer?.dispose();}catch{}}
   if(resizeHandler)window.removeEventListener('resize',resizeHandler);
-  if(reticle){reticle.removeFromParent();reticle.geometry.dispose();reticle.material.dispose();}worldRoot?.remove(anchor);worldRoot?.removeFromParent();for(const light of lights)light.removeFromParent();canvas?.remove();running=false;
+  if(reticle){reticle.removeFromParent();reticle.geometry.dispose();reticle.material.dispose();}worldRoot?.remove(anchor);worldRoot?.removeFromParent();for(const light of lights)light.removeFromParent();canvas?.remove();restoreVideo?.();cameraVideo=null;running=false;
  }
  function rescan(){lock?.rescan();onTrackingLost();}
  return {start,stop,rescan,get locked(){return !!lock?.locked;}};
