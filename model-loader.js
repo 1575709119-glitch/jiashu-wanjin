@@ -5,7 +5,7 @@ export function validateGLB(buffer){
  return buffer;
 }
 async function request(url){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
  try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error(`资源下载失败（${r.status}）：${url.split('/').pop()}`);return {response:r,finish:()=>clearTimeout(timer)};}catch(e){clearTimeout(timer);throw Error(e.name==='AbortError'?'模型下载超时，请检查网络后重试。':e.message);}
 }
 export async function loadModel(url,onProgress=()=>{}){
@@ -24,7 +24,9 @@ export async function loadModel(url,onProgress=()=>{}){
  }catch(e){throw Error(e.name==='AbortError'?'模型下载超时，请检查网络后重试。':`人物加载失败：${e.message}`);}finally{finish();}
 }
 export async function loadCharacterModel(fullURL,lightURL,onProgress=()=>{},software=false){
- if(software)return loadModel(lightURL,onProgress);
+ const mobile=/iPhone|iPad|Android/i.test(globalThis.navigator?.userAgent||'');
+ const preferLight=software||(mobile&&new URLSearchParams(location.search||'').get('quality')!=='full');
+ if(preferLight){onProgress('正在加载手机轻量三维人物…');const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
  try{return await loadModel(fullURL,onProgress);}
  catch(error){
   onProgress('完整人物加载未完成，正在改用较小的三维模型重试…');

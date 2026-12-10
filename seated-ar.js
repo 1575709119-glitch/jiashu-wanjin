@@ -1,9 +1,9 @@
 import {createWorldAR} from './world-ar.js';
 import {createCPUPreview} from './cpu-preview.js';
-import {createWeiAvatar} from './wei-avatar.js?v=download2';
+import {createWeiAvatar} from './wei-avatar.js?v=mobilelight3';
 import {MarkerTracking} from './marker-tracking.js';
 import * as T from './vendor/three.module.min.js';
-import {createSpeakingAvatar} from './recorded-avatar.js?v=download2';
+import {createSpeakingAvatar} from './recorded-avatar.js?v=mobilelight3';
 import {trackURL} from './speech-sync.js';
 // 布展尺寸（米）：图卡中心离地、凳面中心离墙、凳面离地。仅在此校准，不展示游客设置。
 const wallPlacement={markerHeight:1.20,seatDepth:1.00,seatHeight:.516};
@@ -66,7 +66,7 @@ function animate(_,frame){if(disposed)return;updateAvatar();
  if(mode==='marker'&&tracker){tracker.update();renderer.render(scene,tracker.camera);}else renderer.render(scene,camera);}
 async function init(){let phase='renderer';try{let fallback=false;try{if(new URLSearchParams(location.search).has('compat'))throw Error('compat');try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'});}catch{fallback=true;renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'});}}catch{software=true;renderer=createCPUPreview($('#canvas-host'));} renderer.setPixelRatio(Math.min(devicePixelRatio||1,fallback?1:1.5));renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;renderer.xr.enabled=true;$('#canvas-host').append(renderer.domElement);resize();phase='model';status('正在准备人物资源…');avatar=await (isWei?createWeiAvatar({onProgress:status,software}):createSpeakingAvatar({onProgress:status,software}));offset.add(avatar.group);renderer.setAnimationLoop(animate);$('#start-camera').disabled=false;adjust();status('人物已准备好。开始 AR 后扫看地面，点凳子正下方的地面放置人物。');
   if(software){renderer.xr.enabled=false;$('#start-camera').disabled=true;$('#start-ar').disabled=true;$('#start-camera').hidden=true;$('#start-ar').hidden=true;$('#mode').textContent='电脑兼容预览 · 简化三维';status('已切换电脑兼容预览，可查看人物并听原声；画质与动作帧率较低，此模式不支持AR。');}else{let supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');}catch{}$('#start-ar').disabled=!supported;$('#start-ar').hidden=true;if(!supported){$('#start-ar').hidden=true;status('人物已准备好。开始 AR 后扫看地面，点凳子正下方的地面放置人物。');}}
-  if(!software&&avatar.model?.userData?.lightweightPreview){$('#mode').textContent='人物预览 · 轻量模型';status('完整人物未能加载，现显示轻量三维人物，细节和动作会减少。可开始 AR。');}
+  if(!software&&avatar.model?.userData?.lightweightPreview){$('#mode').textContent='人物预览 · 轻量模型';status('已显示轻量三维人物，可开始 AR；细节和身体动作较少。');const highDetail=new URL(location.href);highDetail.searchParams.set('quality','full');$('#high-detail').href=highDetail.href;$('#high-detail').hidden=false;}
   const c=renderer.domElement;c.addEventListener('webglcontextlost',e=>{e.preventDefault();voice.pause();stopCamera();status('三维显示已中断，请点击重新加载人物。');$('#retry-model').hidden=false;});c.onpointerdown=e=>{if(session||mode==='marker'||mode==='world')return;drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);};c.onpointerup=c.onpointercancel=()=>drag=null;c.onpointermove=e=>{if(!drag||session||mode==='marker'||mode==='world')return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(mode==='manual'){anchor.position.x+=dx*.0025;anchor.position.y-=dy*.0025;}else{turn+=dx*.008;adjust();}drag=[e.clientX,e.clientY];};
  }catch(e){voice.pause();const detail=e?.message||'未知错误';status(phase==='renderer'?'电脑浏览器未能初始化三维显示：'+detail:'人物资源没有加载完成：'+detail);$('#retry-model').hidden=false;$('#start-camera').disabled=true;$('#start-ar').disabled=true;}}
 $('#camera').addEventListener?.('resize',resize);$('#retry-model').onclick=()=>location.reload();window.addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){voice.pause();stopCamera();session?.end();}});window.addEventListener('pagehide',()=>{disposed=true;voice.pause();stopCamera();session?.end();renderer?.setAnimationLoop(null);});window.addEventListener('pageshow',e=>{if(e.persisted){disposed=false;renderer?.setAnimationLoop(animate);resize();}});init();
