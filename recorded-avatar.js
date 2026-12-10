@@ -1,9 +1,9 @@
 import * as T from './vendor/three.module.min.js';
-import {loadModel,loadSync} from './model-loader.js';
+import {loadCharacterModel,loadSync} from './model-loader.js';
 import {speechPose} from './phonetic-sync.js';
 const modelURL='assets/theatre/yan-interview-complete.glb';
 export async function createSpeakingAvatar({onProgress,software=false}={}){
- const [gltf,sync]=await Promise.all([loadModel(software?'assets/theatre/yan-cpu-preview.glb':modelURL,onProgress),loadSync('assets/theatre/yan-sync.json')]);const group=new T.Group(),model=gltf.scene;
+ const [gltf,sync]=await Promise.all([loadCharacterModel(modelURL,'assets/theatre/yan-cpu-preview.glb',onProgress,software),loadSync('assets/theatre/yan-sync.json')]);const group=new T.Group(),model=gltf.scene;
  group.name='Yan_Interview_Character';model.scale.setScalar(.72);model.position.y=.952006*.72;group.add(model);
  const jaw=model.getObjectByName('Jaw'),jawRest=jaw?.quaternion.clone();
  const mixer=new T.AnimationMixer(model),actions=[];
