@@ -24,9 +24,11 @@ export async function loadModel(url,onProgress=()=>{}){
  }catch(e){throw Error(e.name==='AbortError'?'模型下载超时，请检查网络后重试。':`人物加载失败：${e.message}`);}finally{finish();}
 }
 export async function loadCharacterModel(fullURL,lightURL,onProgress=()=>{},software=false){
- const mobile=/iPhone|iPad|Android/i.test(globalThis.navigator?.userAgent||'');
- const preferLight=software||(mobile&&new URLSearchParams(location.search||'').get('quality')!=='full');
- if(preferLight){onProgress('正在加载手机轻量三维人物…');const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
+ if(software){const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
+ if(new URLSearchParams(location.search||'').get('quality')!=='full'){
+  const mobileURL=lightURL.replace('-cpu-preview.glb','-mobile.glb');
+  try{const gltf=await loadModel(mobileURL,onProgress);gltf.scene.userData.optimized=true;return gltf;}catch{onProgress('正在重试较小的人物模型…');const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
+ }
  try{return await loadModel(fullURL,onProgress);}
  catch(error){
   onProgress('完整人物加载未完成，正在改用较小的三维模型重试…');
