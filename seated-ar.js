@@ -1,9 +1,9 @@
 import {createWorldAR} from './world-ar.js';
 import {createCPUPreview} from './cpu-preview.js';
-import {createWeiAvatar} from './wei-avatar.js';
+import {createWeiAvatar} from './wei-avatar.js?v=download2';
 import {MarkerTracking} from './marker-tracking.js';
 import * as T from './vendor/three.module.min.js';
-import {createSpeakingAvatar} from './recorded-avatar.js';
+import {createSpeakingAvatar} from './recorded-avatar.js?v=download2';
 import {trackURL} from './speech-sync.js';
 // 布展尺寸（米）：图卡中心离地、凳面中心离墙、凳面离地。仅在此校准，不展示游客设置。
 const wallPlacement={markerHeight:1.20,seatDepth:1.00,seatHeight:.516};

@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {loadCharacterModel,loadSync} from './model-loader.js';
+import {loadCharacterModel,loadSync} from './model-loader.js?v=download2';
 import {speechPoseBlended} from './phonetic-sync.js';
 export async function createWeiAvatar({onProgress,software=false}={}){
  const [gltf,envelopes]=await Promise.all([loadCharacterModel('assets/theatre/wei-speaking.glb','assets/theatre/wei-cpu-preview.glb',onProgress,software),loadSync('assets/theatre/wei-sync.json')]);
