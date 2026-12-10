@@ -1,0 +1,31 @@
+{
+  "imagePath": "assets/ar/world-target/jiashu-wall_luminance.png",
+  "metadata": {
+    "physicalWidth": 0.19,
+    "physicalHeight": 0.25331162487788994,
+    "markerCentreHeight": 1.2,
+    "seatCentreDepth": 1,
+    "seatHeight": 0.516,
+    "printWidth": 0.19,
+    "printHeight": 0.26
+  },
+  "name": "jiashu-wall",
+  "type": "PLANAR",
+  "properties": {
+    "left": 0,
+    "top": 40,
+    "width": 2244,
+    "height": 2992,
+    "isRotated": false,
+    "originalWidth": 2244,
+    "originalHeight": 3071
+  },
+  "resources": {
+    "originalImage": "jiashu-wall_original.png",
+    "croppedImage": "jiashu-wall_cropped.png",
+    "thumbnailImage": "jiashu-wall_thumbnail.png",
+    "luminanceImage": "jiashu-wall_luminance.png"
+  },
+  "created": 1796893692772,
+  "updated": 1796893692772
+}

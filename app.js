@@ -1,0 +1,156 @@
+"use strict";
+// 编号与照片来自本次56件实物归档；原始文件独立保存。
+const items=window.exhibitCollection;
+const sources=[
+{title:"北京市政府转载《北京日报》：简体字在北京是如何推行的",url:"https://www.beijing.gov.cn/renwen/sy/whkb/201901/t20190103_1865054.html"},
+{title:"上海市教委：关于汉语拼音方案的决议（1958年2月11日）",url:"https://edu.sh.gov.cn/yywz_zcfg_flfg/19580210/0015-yywz_1611.html"},
+{title:"共产党员网：中华人民共和国宪法（1954年）",url:"https://news.12371.cn/2015/03/18/ARTI1426665514681575.shtml"},
+{title:"上海市宝山区政府：研制专家工作组解答《通用规范汉字表》有关问题",url:"https://xxgk.shbsq.gov.cn/article.html?infoid=409663c3-7418-4538-82c5-51f0994df74f"}
+];
+const timeline=[
+["1954","第一部宪法通过","9月20日，第一届全国人大第一次会议通过《中华人民共和国宪法》。",2],
+["1956","《汉字简化方案》公布","方案中的简化字分批推行，为阅读这一时期的出版物提供了文字背景。",0],
+["1958","《汉语拼音方案》获批准","2月11日，第一届全国人大第五次会议批准方案，作为帮助学习汉字、推广普通话的工具。",1],
+["1964","简化字的整理","1964年5月，中国文字改革委员会编印出版《简化字总表》。",3]
+];
+const $=selector=>document.querySelector(selector);
+$("#timeline").innerHTML=timeline.map(([year,title,text,index])=>`<article class="time-item"><h3><span>${year}</span>${title}</h3><p>${text}</p><a href="sources.html#source-${index}">查看来源说明 →</a></article>`).join("");
+$("#sources").innerHTML=sources.map((s,index)=>`<li>${s.title}<br><a href="sources.html#source-${index}">站内来源说明</a> · <a href="${s.url}" target="_blank" rel="noopener noreferrer">外部原文 ↗</a></li>`).join("");
+const dialog=$("#item-dialog"),video=$("#camera"),canvas=$("#scan-canvas");
+const photoInput=$("#photo-input");
+let activePage="home",stream=null,scanTimer=null,scanGeneration=0,returnFocus=null;
+let consecutiveId=null,consecutiveCount=0,scanStartedAt=0;
+function setStatus(text){$("#scan-status").textContent=text;}
+function stopCamera(){
+ scanGeneration++;clearTimeout(scanTimer);scanTimer=null;consecutiveId=null;consecutiveCount=0;
+ if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
+ video.pause();video.srcObject=null;$("#video-wrap").hidden=true;
+ $("#start-scan").disabled=false;$("#start-scan").textContent="开始识别";$("#start-scan").hidden=false;
+ $("#stop-scan").hidden=true;photoInput.disabled=false;
+}
+function openItem(item){
+ stopCamera();returnFocus=document.activeElement;
+ $("#item-title").textContent=item.title;$("#item-number").textContent=`展品编号：${item.code}`;const info=$("#item-description");info.replaceChildren();
+ const heading=document.createElement("h3");heading.textContent="物品信息";
+ const lines=document.createElement("ol");lines.className="item-info-lines";
+ for(const text of item.description.split(/(?<=[。！？])\s*/).filter(Boolean)){
+  const line=document.createElement("li");line.textContent=text;lines.append(line);
+ }
+ info.append(heading,lines);
+ const backgroundHeading=document.createElement('h3');backgroundHeading.textContent='时代与生活';
+ const background=document.createElement('p');background.textContent=item.background;info.append(backgroundHeading,background);
+ const scope=document.createElement('p');scope.className='note';scope.textContent='根据实物题名、画面及参考资料整理。相关历史背景不作为本件年代的认定依据。';info.append(scope);
+ if(item.researchSources?.length){
+  const references=document.createElement('details');references.className='item-references';
+  const summary=document.createElement('summary');summary.textContent='查看参考资料';references.append(summary);
+  const list=document.createElement('ul');
+  for(const source of item.researchSources){
+   const li=document.createElement('li'),link=document.createElement('a'),note=document.createElement('p');
+   link.textContent=source.title;link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';
+   note.textContent=source.note;li.append(link,note);list.append(li);
+  }
+  references.append(list);info.append(references);
+ }
+ const researchLink=document.createElement('a');researchLink.className='note';researchLink.textContent='查看本件资料核对说明 →';researchLink.href='item-sources.html#item-'+item.code;info.append(researchLink);
+ const figure=$("#item-photo");figure.replaceChildren();
+ if(item.photo){for(const photo of item.photos){
+ const img=document.createElement("img");img.src=photo.src;img.alt=item.title+'：'+photo.label;img.loading="lazy";
+ const caption=document.createElement("figcaption");caption.textContent=photo.label+' · '+item.photoCredit;figure.append(img,caption);
+ }}
+ else{const pending=document.createElement("div");pending.className="photo-pending";pending.textContent="实物照片待补充";figure.append(pending);}
+ if(!dialog.open)dialog.showModal();setStatus("已打开物品档案，摄像头已关闭。关闭档案后可继续识别。");
+}
+function route(){
+ stopCamera();if(dialog.open)dialog.close();
+ const hash=location.hash.slice(1)||"home";
+ const itemId=hash.startsWith("item-")?hash.slice(5):hash.startsWith("exhibit-")?hash.slice(8):null;
+ const item=itemId?items.find(i=>i.id===itemId):null;
+ const known=["home","about","era","game","scan","credits"];
+ activePage=item?"scan":known.includes(hash)?hash:"missing";
+ document.querySelectorAll("[data-page]").forEach(page=>page.hidden=page.dataset.page!==activePage);
+ document.body.dataset.activePage=activePage;
+ $(".home-link").hidden=activePage==="home";
+ document.title=`${({home:"家书万金",about:"什么是家书万金",era:"1950—1965年代介绍",game:"走进他们的人生",scan:"扫描识物",credits:"制作人员",missing:"页面未收录"})[activePage]}${activePage==="home"?"":"｜家书万金"}`;
+ window.scrollTo(0,0);$("#content").focus({preventScroll:true});
+ if(item)openItem(item);
+ if(activePage==="scan"&&!item)setStatus("对准完整页面，保持清晰。图像仅在本机处理。");
+}
+function frameFrom(source,width,height){
+ const scale=Math.min(1,640/Math.max(width,height));
+ canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+ const context=canvas.getContext("2d",{willReadFrequently:true});
+ context.drawImage(source,0,0,canvas.width,canvas.height);
+ return context.getImageData(0,0,canvas.width,canvas.height);
+}
+function cameraError(error){
+ const messages={NotAllowedError:"摄像头未获许可。请在浏览器中允许访问后重试，或选择照片识别。",NotFoundError:"未找到可用摄像头。可改用照片识别，或按实物照片查找。",NotReadableError:"摄像头可能正被其他应用使用，请关闭占用后重试。",OverconstrainedError:"摄像头不支持当前设置，请使用照片识别。"};
+ return messages[error.name]||"识别暂时无法启动。请通过 Live Server 或 HTTPS 打开网页，稍后重试，也可按实物照片查找。";
+}
+async function startCamera(){
+ stopCamera();if(activePage!=="scan")return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){setStatus("当前地址无法开启摄像头。请用 HTTPS 网页或电脑 localhost 地址打开，也可选择照片识别。");return;}
+ if(!window.ExhibitRecognizer){setStatus("识别组件未能载入，请刷新页面重试。");return;}
+ const token=scanGeneration;
+ $("#start-scan").disabled=true;$("#start-scan").textContent="准备识别…";$("#stop-scan").hidden=false;
+ setStatus("正在准备本机识别，首次使用请稍候。");
+ try{
+  await window.ExhibitRecognizer.ready();if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
+  setStatus("请在浏览器提示中允许使用摄像头。");
+  const nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}}});
+  if(token!==scanGeneration||activePage!=="scan"||document.hidden){nextStream.getTracks().forEach(track=>track.stop());return;}
+  stream=nextStream;video.srcObject=stream;$("#video-wrap").hidden=false;await video.play();
+  if(token!==scanGeneration)return;
+  $("#start-scan").hidden=true;$("#stop-scan").hidden=false;scanStartedAt=Date.now();
+  setStatus("请对准一本书的完整封面，靠近一些并保持稳定。");scanFrame(token);
+ }catch(error){if(token!==scanGeneration)return;stopCamera();setStatus(cameraError(error));}
+}
+async function scanFrame(token){
+ if(token!==scanGeneration||!stream||activePage!=="scan")return;
+ try{
+  if(video.readyState>=2&&video.videoWidth){
+   const result=await window.ExhibitRecognizer.analyze(frameFrom(video,video.videoWidth,video.videoHeight));
+   if(token!==scanGeneration||!stream||activePage!=="scan")return;
+   const item=items.find(i=>i.id===result.id);
+   if(item){
+    if(consecutiveId===item.id)consecutiveCount++;else{consecutiveId=item.id;consecutiveCount=1;}
+    if(consecutiveCount>=3){openItem(item);return;}
+    setStatus("正在确认物品，请再保持片刻。");
+   }else{
+    consecutiveId=null;consecutiveCount=0;
+    setStatus(result.reason==="ambiguous"?"画面中可能有多件物品，请一次只对准一本封面。":Date.now()-scanStartedAt>7000?"暂未认出。请靠近封面、避开反光和遮挡；也可选择照片识别。":"寻找已收录的封面，请保持清晰并稍作停留。");
+   }
+  }
+  scanTimer=setTimeout(()=>scanFrame(token),260);
+ }catch(error){if(token!==scanGeneration)return;stopCamera();setStatus("识别暂时中断，请重试或按实物照片查找。");}
+}
+async function recognizePhoto(file){
+ stopCamera();if(!file||activePage!=="scan")return;
+ if(!file.type.startsWith("image/")){setStatus("请选择可读取的图片文件。");return;}
+ if(file.size>25*1024*1024){setStatus("图片过大，请选择小于25MB的封面照片。");return;}
+ const token=scanGeneration;photoInput.disabled=true;setStatus("正在本机识别这张照片，请稍候。");
+ let url;
+ try{
+  if(!window.ExhibitRecognizer)throw Error('组件未载入');
+  await window.ExhibitRecognizer.ready();if(token!==scanGeneration)return;
+  const image=new Image();url=URL.createObjectURL(file);
+  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('图片无法读取'));image.src=url;});
+  if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
+  const result=await window.ExhibitRecognizer.analyze(frameFrom(image,image.naturalWidth,image.naturalHeight));
+  if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
+  const item=items.find(i=>i.id===result.id);
+  if(item)openItem(item);else setStatus(result.reason==="ambiguous"?"照片中可能有多件物品，请只拍一本完整封面。":"这张照片暂未匹配到展品。请正对完整封面、保持清晰后重试；也可按下方实物照片查找。");
+ }catch{if(token===scanGeneration)setStatus("无法读取照片或识别资料。请通过 Live Server 或 HTTPS 打开网页，使用清晰的 JPG/PNG 照片重试。");}
+ finally{if(url)URL.revokeObjectURL(url);if(token===scanGeneration)photoInput.disabled=false;}
+}
+$("#item-picker").innerHTML=items.map(i=>`<button class="picker-item" data-item="${i.id}"><img src="${i.thumbnail}" alt="${i.title}实物照片" loading="lazy"><span>${i.code}｜${i.title}</span></button>`).join("");
+$("#item-picker").addEventListener("click",event=>{const button=event.target.closest("[data-item]");if(button){const item=items.find(i=>i.id===button.dataset.item);if(item)openItem(item);}});
+$("#start-scan").addEventListener("click",startCamera);
+$("#stop-scan").addEventListener("click",()=>{stopCamera();setStatus("识别已停止，摄像头已关闭。");});
+photoInput.addEventListener("change",()=>{const file=photoInput.files?.[0];photoInput.value="";if(file)recognizePhoto(file);});
+$("#close-item").addEventListener("click",()=>dialog.close());
+dialog.addEventListener("close",()=>{if(activePage==="scan")$("#start-scan").focus();});
+$("#scan-again").addEventListener("click",()=>{dialog.close();startCamera();});
+window.addEventListener("hashchange",route);
+window.addEventListener("pagehide",()=>{stopCamera();window.ExhibitRecognizer?.destroy();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopCamera();if(activePage==="scan")setStatus("页面切到后台，识别已停止。返回后请点击开始识别。");}});
+route();

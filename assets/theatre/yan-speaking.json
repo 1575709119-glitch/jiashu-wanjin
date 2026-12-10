@@ -1,0 +1,31 @@
+{
+  "duration": 68,
+  "clips": [
+    {
+      "index": 1,
+      "originalStart": 3093,
+      "duration": 21,
+      "mouthCues": 111,
+      "audio": "yan-exhibition-1.mp3"
+    },
+    {
+      "index": 2,
+      "originalStart": 3175,
+      "duration": 42,
+      "mouthCues": 245,
+      "audio": "yan-exhibition-2.mp3"
+    },
+    {
+      "index": 3,
+      "originalStart": 3243,
+      "duration": 5,
+      "mouthCues": 26,
+      "audio": "yan-exhibition-3.mp3"
+    }
+  ],
+  "type": "user-meshy-character-rigged-interview",
+  "model": "assets/theatre/yan-interview-complete.glb",
+  "video": "assets/theatre/yan-exhibition-complete.mp4",
+  "limitations": "人物外观来自用户模型；口型由发音自动分析，身体与手部为配合采访的演绎动作。真实凳子的位置锚定另需现场设置。",
+  "audio": "采访原声经过减混响和响度整理；保持原速，不生成或克隆声音。"
+}
