@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js';
-import {loadCharacterModel,loadSync} from './model-loader.js?v=story1';
+import {loadCharacterModel,loadSync} from './model-loader.js?v=reliable10';
 import {speechPoseBlended} from './phonetic-sync.js';
 export async function createWeiAvatar({onProgress,software=false}={}){
- const [gltf,envelopes]=await Promise.all([loadCharacterModel('assets/theatre/wei-speaking.glb','assets/theatre/wei-cpu-preview.glb',onProgress,software),loadSync('assets/theatre/wei-sync.json')]);
+ let envelopes=[{duration:0,step:.05,levels:[0],cues:[]},{duration:0,step:.05,levels:[0],cues:[]}];loadSync('assets/theatre/wei-sync.json').then(data=>envelopes=data).catch(()=>{});const gltf=await loadCharacterModel('assets/theatre/wei-speaking.glb','assets/theatre/wei-cpu-preview.glb',onProgress,software);
  const group=new T.Group(),model=gltf.scene,meshes=[];group.name='Wei_Interview_Character';group.add(model);
  model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)meshes.push(o);}});
  function set(key,value){for(const m of meshes){const i=m.morphTargetDictionary[key];if(i!==undefined)m.morphTargetInfluences[i]=value;}}

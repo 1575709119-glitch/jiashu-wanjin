@@ -1,3 +1,4 @@
+import {smoothCharacterSurfaces} from './surface-smoothing.js?v=reliable10';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 export function validateGLB(buffer){
  if(buffer.byteLength<20||new DataView(buffer).getUint32(0,true)!==0x46546c67)throw Error('模型地址返回的不是GLB文件，请确认整套网站文件已经上传。');
@@ -5,7 +6,7 @@ export function validateGLB(buffer){
  return buffer;
 }
 async function request(url){
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
  try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error(`资源下载失败（${r.status}）：${url.split('/').pop()}`);return {response:r,finish:()=>clearTimeout(timer)};}catch(e){clearTimeout(timer);throw Error(e.name==='AbortError'?'模型下载超时，请检查网络后重试。':e.message);}
 }
 export async function loadModel(url,onProgress=()=>{}){
@@ -20,13 +21,13 @@ export async function loadModel(url,onProgress=()=>{}){
    const joined=new Uint8Array(received);let offset=0;for(const part of parts){joined.set(part,offset);offset+=part.byteLength;}bytes=joined.buffer;
   }else bytes=await r.arrayBuffer();
   validateGLB(bytes);onProgress(`模型下载完成（${(bytes.byteLength/1048576).toFixed(1)} MB），正在准备贴图与表情…`);
-  return await new GLTFLoader().parseAsync(bytes,new URL('.',new URL(url,location.href)).href);
+  const gltf=await new GLTFLoader().parseAsync(bytes,new URL('.',new URL(url,location.href)).href);smoothCharacterSurfaces(gltf.scene);return gltf;
  }catch(e){throw Error(e.name==='AbortError'?'模型下载超时，请检查网络后重试。':`人物加载失败：${e.message}`);}finally{finish();}
 }
 export async function loadCharacterModel(fullURL,lightURL,onProgress=()=>{},software=false){
  if(software){const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
  if(new URLSearchParams(location.search||'').get('quality')!=='full'){
-  const mobileURL=lightURL.replace('-cpu-preview.glb','-mobile.glb');
+  const mobileURL=lightURL.replace('-cpu-preview.glb','-smooth-mobile.glb');
   try{const gltf=await loadModel(mobileURL,onProgress);gltf.scene.userData.optimized=true;return gltf;}catch{onProgress('正在重试较小的人物模型…');const gltf=await loadModel(lightURL,onProgress);gltf.scene.userData.lightweightPreview=true;return gltf;}
  }
  try{return await loadModel(fullURL,onProgress);}

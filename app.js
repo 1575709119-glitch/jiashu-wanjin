@@ -19,10 +19,13 @@ $("#sources").innerHTML=sources.map((s,index)=>`<li>${s.title}<br><a href="sourc
 const dialog=$("#item-dialog"),video=$("#camera"),canvas=$("#scan-canvas");
 const photoInput=$("#photo-input");
 let activePage="home",stream=null,scanTimer=null,scanGeneration=0,returnFocus=null;
-let consecutiveId=null,consecutiveCount=0,scanStartedAt=0;
+let consecutiveId=null,consecutiveCount=0,scanStartedAt=0,scanFrames=0;
+function scanProgress(count,label){const p=$("#scan-progress");if(p)p.value=count;const t=$("#scan-progress-label");if(t)t.textContent=label;}
+function scanNotice(message){window.showVisitorNotice?.('暂未识别到展品',message);}
+function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=Error(message);e.name='TimeoutError';reject(e);},ms);})]).finally(()=>clearTimeout(timer));}
 function setStatus(text){$("#scan-status").textContent=text;}
 function stopCamera(){
- scanGeneration++;clearTimeout(scanTimer);scanTimer=null;consecutiveId=null;consecutiveCount=0;
+ $("#video-wrap").dataset.scanning="false";scanProgress(0,"寻找展品");scanGeneration++;clearTimeout(scanTimer);scanTimer=null;consecutiveId=null;consecutiveCount=0;
  if(stream){stream.getTracks().forEach(track=>track.stop());stream=null;}
  video.pause();video.srcObject=null;$("#video-wrap").hidden=true;
  $("#start-scan").disabled=false;$("#start-scan").textContent="开始识别";$("#start-scan").hidden=false;
@@ -83,45 +86,50 @@ function frameFrom(source,width,height){
  return context.getImageData(0,0,canvas.width,canvas.height);
 }
 function cameraError(error){
- const messages={NotAllowedError:"摄像头未获许可。请在浏览器中允许访问后重试，或选择照片识别。",NotFoundError:"未找到可用摄像头。可改用照片识别，或按实物照片查找。",NotReadableError:"摄像头可能正被其他应用使用，请关闭占用后重试。",OverconstrainedError:"摄像头不支持当前设置，请使用照片识别。"};
- return messages[error.name]||"识别暂时无法启动。请通过 Live Server 或 HTTPS 打开网页，稍后重试，也可按实物照片查找。";
+ const messages={TimeoutError:error.message,NotAllowedError:"摄像头未获许可。请在浏览器中允许访问后重试，或选择照片识别。",NotFoundError:"未找到可用摄像头。可改用照片识别，或按实物照片查找。",NotReadableError:"摄像头可能正被其他应用使用，请关闭占用后重试。",OverconstrainedError:"摄像头不支持当前设置，请使用照片识别。"};
+ return messages[error.name]||"识别未能启动，请重试或选择照片识别。";
 }
 async function startCamera(){
  stopCamera();if(activePage!=="scan")return;
- if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){setStatus("当前地址无法开启摄像头。请用 HTTPS 网页或电脑 localhost 地址打开，也可选择照片识别。");return;}
- if(!window.ExhibitRecognizer){setStatus("识别组件未能载入，请刷新页面重试。");return;}
- const token=scanGeneration;
- $("#start-scan").disabled=true;$("#start-scan").textContent="准备识别…";$("#stop-scan").hidden=false;
- setStatus("正在准备本机识别，首次使用请稍候。");
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){const message='当前环境不能开启摄像头，请使用 HTTPS 地址；也可以拍照识别。';setStatus(message);window.showVisitorNotice?.('摄像头无法开启',message);return;}
+ const token=scanGeneration;let abandoned=false;
+ $("#start-scan").disabled=true;$("#start-scan").textContent="正在打开镜头…";$("#stop-scan").hidden=false;
+ setStatus("请允许使用摄像头。");
  try{
-  await window.ExhibitRecognizer.ready();if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
-  setStatus("请在浏览器提示中允许使用摄像头。");
-  const nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}}});
-  if(token!==scanGeneration||activePage!=="scan"||document.hidden){nextStream.getTracks().forEach(track=>track.stop());return;}
-  stream=nextStream;video.srcObject=stream;$("#video-wrap").hidden=false;await video.play();
+  // Ask the browser immediately, before downloading recognition data.
+  const permission=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:960}}}).then(next=>{if(abandoned||token!==scanGeneration||activePage!=="scan"||document.hidden){next.getTracks().forEach(t=>t.stop());return null;}return next;});
+  const nextStream=await deadline(permission,25000,'未收到摄像头授权。请检查浏览器的网站权限，微信内无法弹出授权时可用系统浏览器打开，或选择照片识别。');
+  if(!nextStream||token!==scanGeneration)return;
+  stream=nextStream;video.srcObject=stream;$("#video-wrap").hidden=false;
+  await deadline(video.play(),10000,'摄像头画面未能启动，请关闭其他占用镜头的应用后重试。');
   if(token!==scanGeneration)return;
-  $("#start-scan").hidden=true;$("#stop-scan").hidden=false;scanStartedAt=Date.now();
-  setStatus("请对准一本书的完整封面，靠近一些并保持稳定。");scanFrame(token);
- }catch(error){if(token!==scanGeneration)return;stopCamera();setStatus(cameraError(error));}
+  scanProgress(0,'正在加载识别资料');setStatus('正在准备识别…');
+  if(!window.ExhibitRecognizer)throw Error('识别组件未载入');
+  await deadline(window.ExhibitRecognizer.ready(),20000,'识别资料加载超时，请重试或选择照片识别。');
+  if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
+  $("#start-scan").hidden=true;$("#video-wrap").dataset.scanning="true";scanStartedAt=Date.now();scanFrames=0;
+  scanProgress(0,'寻找展品');setStatus('对准完整封面，保持稳定。');scanFrame(token);
+ }catch(error){if(token!==scanGeneration)return;abandoned=true;stopCamera();if(error.name==='TimeoutError'&&/识别/.test(error.message))window.ExhibitRecognizer?.destroy();const message=cameraError(error);setStatus(message);window.showVisitorNotice?.('镜头未能启动',message);}
 }
 async function scanFrame(token){
  if(token!==scanGeneration||!stream||activePage!=="scan")return;
  try{
+  if(Date.now()-scanStartedAt>14000){stopCamera();setStatus('暂未识别，请重新扫描或选择照片。');scanNotice('请对准一本已收录的纸质展品，避开反光和遮挡。也可以选择照片或浏览下方目录。');return;}
   if(video.readyState>=2&&video.videoWidth){
    const result=await window.ExhibitRecognizer.analyze(frameFrom(video,video.videoWidth,video.videoHeight));
    if(token!==scanGeneration||!stream||activePage!=="scan")return;
-   const item=items.find(i=>i.id===result.id);
+   scanFrames++;const item=items.find(i=>i.id===result.id);
    if(item){
     if(consecutiveId===item.id)consecutiveCount++;else{consecutiveId=item.id;consecutiveCount=1;}
-    if(consecutiveCount>=3){openItem(item);return;}
+    scanProgress(consecutiveCount,`正在确认 ${consecutiveCount} / 3`);if(consecutiveCount>=3){openItem(item);return;}
     setStatus("正在确认物品，请再保持片刻。");
    }else{
-    consecutiveId=null;consecutiveCount=0;
+    consecutiveId=null;consecutiveCount=0;scanProgress(0,"寻找展品");
     setStatus(result.reason==="ambiguous"?"画面中可能有多件物品，请一次只对准一本封面。":Date.now()-scanStartedAt>7000?"暂未认出。请靠近封面、避开反光和遮挡；也可选择照片识别。":"寻找已收录的封面，请保持清晰并稍作停留。");
    }
   }
   scanTimer=setTimeout(()=>scanFrame(token),260);
- }catch(error){if(token!==scanGeneration)return;stopCamera();setStatus("识别暂时中断，请重试或按实物照片查找。");}
+ }catch(error){if(token!==scanGeneration)return;stopCamera();setStatus("识别中断，请重试。");scanNotice("识别中断，请重新扫描或选择照片。");}
 }
 async function recognizePhoto(file){
  stopCamera();if(!file||activePage!=="scan")return;
@@ -131,15 +139,15 @@ async function recognizePhoto(file){
  let url;
  try{
   if(!window.ExhibitRecognizer)throw Error('组件未载入');
-  await window.ExhibitRecognizer.ready();if(token!==scanGeneration)return;
+  await deadline(window.ExhibitRecognizer.ready(),20000,'识别资料加载超时');if(token!==scanGeneration)return;
   const image=new Image();url=URL.createObjectURL(file);
   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('图片无法读取'));image.src=url;});
   if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
   const result=await window.ExhibitRecognizer.analyze(frameFrom(image,image.naturalWidth,image.naturalHeight));
   if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
   const item=items.find(i=>i.id===result.id);
-  if(item)openItem(item);else setStatus(result.reason==="ambiguous"?"照片中可能有多件物品，请只拍一本完整封面。":"这张照片暂未匹配到展品。请正对完整封面、保持清晰后重试；也可按下方实物照片查找。");
- }catch{if(token===scanGeneration)setStatus("无法读取照片或识别资料。请通过 Live Server 或 HTTPS 打开网页，使用清晰的 JPG/PNG 照片重试。");}
+  if(item)openItem(item);else {scanNotice("这张照片未匹配到展品，请拍摄完整封面或浏览目录。");setStatus(result.reason==="ambiguous"?"照片中可能有多件物品，请只拍一本完整封面。":"这张照片暂未匹配到展品。请正对完整封面、保持清晰后重试；也可按下方实物照片查找。");}
+ }catch{if(token===scanGeneration){setStatus("照片识别未完成，请重试。");scanNotice("请换一张清晰的完整封面照片后重试。");}}
  finally{if(url)URL.revokeObjectURL(url);if(token===scanGeneration)photoInput.disabled=false;}
 }
 $("#item-picker").innerHTML=items.map(i=>`<button class="picker-item" data-item="${i.id}"><img src="${i.thumbnail}" alt="${i.title}实物照片" loading="lazy"><span>${i.code}｜${i.title}</span></button>`).join("");

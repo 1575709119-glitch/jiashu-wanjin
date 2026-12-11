@@ -1,8 +1,8 @@
 import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=story8';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
-import {createSpeakingAvatar} from './recorded-avatar.js?v=story1';
-import {createWeiAvatar} from './wei-avatar.js?v=story1';
+import {createSpeakingAvatar} from './recorded-avatar.js?v=reliable10';
+import {createWeiAvatar} from './wei-avatar.js?v=reliable10';
 export function createStool(person){
  const group=new T.Group();group.name='Simple_Wooden_Stool';
  const wood=new T.MeshStandardMaterial({color:'#76543b',roughness:.88});
@@ -37,9 +37,8 @@ function showSuggestions(current){
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.02,20),target=new T.Vector3(0,.76,0);
 scene.add(new T.HemisphereLight('#fff8ed','#8e8b85',1.8));const light=new T.DirectionalLight('#fff5e8',2.1);light.position.set(-2,4,4);scene.add(light);
 const stool=createStool(person);scene.add(stool);
-$('#person-title').textContent=person==='wei'?'魏志勇 · 坐下来，听他讲':'闫积娥 · 坐下来，听她讲';
+$('#person-title').textContent='坐下来，听TA讲';
 document.title=$('#person-title').textContent+'｜家书万金';
-$('#person-relationship').textContent=person==='wei'?'魏思晗的姥爷 · 采访者：魏思晗':'乔文浩的姥姥 · 采访者：乔文浩';
 document.querySelectorAll('[data-person]').forEach(a=>{if(a.dataset.person===person)a.setAttribute('aria-current','page');});
 $('#question').placeholder=person==='wei'?'例如：小时候吃什么？':'例如：小时候的学校是什么样的？';
 const status=text=>$('#status').textContent=text;
@@ -51,7 +50,7 @@ function skipLongPause(){if(!speech?.silenceSkips||audio.paused||audio.seeking||
 function updateCaption(){skipLongPause();const text=captions&&!audio.paused?captionAt(speech?.cues||[],audio.currentTime):'';if(subtitle.textContent!==text)subtitle.textContent=text;subtitle.hidden=!text;}
 function voiceButtons(){
  document.querySelectorAll('[data-answer-key]').forEach(b=>{const active=b.dataset.answerKey===activeQueueKey;b.textContent=active&&!audio.paused?'暂停回答':active&&currentPassage&&!audio.ended?'继续回答':'播放完整回答';});
- $('#pause-voice').textContent=audio.ended&&queueIndex===answerQueue.length-1?'重听回答':audio.paused?'继续回答':'暂停回答';
+ if($('#pause-voice'))$('#pause-voice').textContent=audio.ended&&queueIndex===answerQueue.length-1?'重听回答':audio.paused?'继续回答':'暂停回答';
 }
 function syncFor(passage){
  if(!syncCache.has(passage.id))syncCache.set(passage.id,fetch(passage.sync).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(e=>{syncCache.delete(passage.id);throw e;}));
@@ -77,7 +76,7 @@ async function listen(passage,{restart=false}={}){
  // Start playback from the visitor's click; subtitle data loads independently.
  const playing=audio.play();
  syncFor(passage).then(data=>{if(id===requestId){speech=data;updateCaption();}}).catch(()=>{if(id===requestId)status('原声可播放，字幕数据暂未加载。');});
- try{await playing;if(id===requestId){status('正在播放回答 '+(queueIndex+1)+' / '+answerQueue.length+' · '+library.name+'的采访原声。');prefetchNext();}}catch{if(id===requestId)status('原声未能播放，请点击回答下方的播放按钮重试。');}voiceButtons();
+ try{await playing;if(id===requestId){status('');prefetchNext();}}catch{if(id===requestId)status('原声未能播放，请点击回答下方的播放按钮重试。');}voiceButtons();
 }
 function sourceMotion(now,talking){
  avatar?.tick(0,0,false);
@@ -113,11 +112,11 @@ $('#toggle-captions').onclick=()=>{captions=!captions;$('#toggle-captions').text
 for(const event of ['timeupdate','seeked','loadedmetadata','pause','play','ended'])audio.addEventListener(event,()=>{updateCaption();voiceButtons();$('#voice-time').textContent='第 '+(queueIndex+1)+' / '+answerQueue.length+' 段 · '+formatTime(audio.currentTime)+' / '+formatTime(audio.duration);});
 audio.addEventListener('ended',()=>{if(!audio.ended)return;if(queueIndex+1<answerQueue.length){queueIndex++;listen(answerQueue[queueIndex],{restart:true});}else status('这次问题的原声回答已播放完。');});
 audio.addEventListener('error',()=>status('这一段采访原声未能加载，仍可阅读原文；请换网络后重试播放。'));
-$('#pause-voice').onclick=()=>{if(answerQueue.length)playCombined(answerQueue,{restart:audio.ended&&queueIndex===answerQueue.length-1});};
+if($('#pause-voice'))$('#pause-voice').onclick=()=>{if(answerQueue.length)playCombined(answerQueue,{restart:audio.ended&&queueIndex===answerQueue.length-1});};
 function renderAnswer(question,result){
  const article=document.createElement('article');article.className='answer-entry';
  const heading=document.createElement('h2');heading.className='visitor-question';heading.textContent=question;article.append(heading);
- const note=document.createElement('p');note.className='answer-note';note.textContent='已合并 '+result.results.filter(p=>p.audioUsable!==false).length+' 段相关原声，将按顺序连续播放。'+(result.note||'');article.append(note);
+ const note=document.createElement('p');note.className='answer-note';note.textContent=result.note||'';article.append(note);
  const card=document.createElement('section');card.className='source-answer';
  const actions=document.createElement('div');actions.className='source-actions';const button=document.createElement('button');button.type='button';button.dataset.answerKey=result.results.filter(p=>p.audioUsable!==false).map(p=>p.id).join('|');button.disabled=!button.dataset.answerKey;button.textContent='播放完整回答';button.onclick=()=>playCombined(result.results,{restart:false});actions.append(button);card.append(actions);
  const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看原文与出处';detail.className='source-original';detail.open=false;detail.append(summary);
@@ -140,24 +139,24 @@ $('#question-form').onsubmit=e=>{
   result={kind:'found',terms:lastAnswer.terms,results:remaining};lastAnswer.shown.push(...remaining.map(p=>p.id));renderAnswer(q,result);
  }else{
   result=searcher.search(q);
-  if(result.kind!=='found'){showSuggestions();$('#answer-feedback').textContent=result.kind==='clarify'?'请说得具体一点，例如想了解家庭、上学或工作中的哪件事。':'在已接入的采访记录里，没有找到足够依据回答这个问题。不会补写或猜测。';return;}
+  if(result.kind!=='found'){if(result.kind==='missing')window.showVisitorNotice?.('这次采访里没有找到答案','这个问题在当前受访者的采访记录里没有足够依据。可以换一种问法，或试试页面上的建议问题。');showSuggestions();$('#answer-feedback').textContent=result.kind==='clarify'?'请说得具体一点，例如想了解家庭、上学或工作中的哪件事。':'没有找到足够依据，可换一个问题。';return;}
   lastAnswer={...result,shown:result.results.map(p=>p.id)};renderAnswer(q,result);showSuggestions(result.intent);
  }
- $('#answer-feedback').textContent=result.results.some(p=>p.audioUsable!==false)?'已找到回答，相关原声会自动连续播放。原文可按需展开。':'已找到文字依据，暂无可靠的独立原声，请展开原文阅读。';
+ $('#answer-feedback').textContent=result.results.some(p=>p.audioUsable!==false)?'':'已找到文字依据，暂无可靠的独立原声，请展开原文阅读。';
  // Keep play() inside the submit gesture so mobile Safari can authorize sound.
  playCombined(result.results);
 };
-$('#retry-model').onclick=()=>location.reload();
+$('#retry-model').onclick=()=>{renderer?.setAnimationLoop(null);renderer?.dispose?.();if(avatar){scene.remove(avatar.group);avatar=null;}host.replaceChildren();$('#retry-model').hidden=true;init();};
 async function loadLibrary(){
- $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=story8`);if(!r.ok)throw Error();library=await r.json();let intents=[];try{const v=await fetch('assets/interview-intents.json?v=story8');if(v.ok)intents=await v.json();}catch{}availableIntents=intents;searcher=createInterviewSearch(library,{intents});const starters=$('#question-starters');if(starters)intents.filter(i=>['identity','origin','family','school','food','fun','work','hardship'].includes(i.id)&&i.passages[person]?.length).forEach(i=>{const b=document.createElement('button');b.type='button';b.textContent=i.question;b.onclick=()=>{$('#question').value=i.question;$('#question-form').requestSubmit();};starters.append(b);});$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+library.transcriptStatus;$('#answer-feedback').textContent='可以自由提问，回答从已接入的完整访谈记录中查找。';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
+ $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=story8`);if(!r.ok)throw Error();library=await r.json();let intents=[];try{const v=await fetch('assets/interview-intents.json?v=story8');if(v.ok)intents=await v.json();}catch{}availableIntents=intents;searcher=createInterviewSearch(library,{intents});const starters=$('#question-starters');if(starters)intents.filter(i=>['identity','origin','family','school','food','fun','work','hardship'].includes(i.id)&&i.passages[person]?.length).forEach(i=>{const b=document.createElement('button');b.type='button';b.textContent=i.question;b.onclick=()=>{$('#question').value=i.question;$('#question-form').requestSubmit();};starters.append(b);});$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+library.transcriptStatus;$('#answer-feedback').textContent='';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
 }
 async function init(){
- try{
+ software=false;try{
   try{if(new URLSearchParams(location.search).has('compat'))throw Error('compat');renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'});}catch{software=true;renderer=createCPUPreview(host);}
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
   if(!software)host.append(renderer.domElement);resize();reset();
   avatar=await (person==='wei'?createWeiAvatar: createSpeakingAvatar)({onProgress:status,software});scene.add(avatar.group);
-  $('#mode').textContent=software?'兼容三维预览':'三维人物';status(software?'当前为简化预览，画质与动作流畅度较低；原声和字幕正常可用。':'人物已准备好，可以转动观看或向他们提问。');
+  $('#mode').textContent=software?'兼容三维预览':'三维人物';status(software?'当前为简化预览，画质与动作流畅度较低；原声和字幕正常可用。':'');
   attachGestures(renderer.domElement);renderer.setAnimationLoop(animate);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();audio.pause();status('三维显示已中断，请重新加载人物。');$('#retry-model').hidden=false;});
  }catch(e){status('人物准备未完成：'+e.message);$('#retry-model').hidden=false;}

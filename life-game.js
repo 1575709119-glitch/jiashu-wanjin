@@ -57,73 +57,31 @@ const yanScenes = [
  '他回忆1968年复课后，实际学习经历与名义年级并不一致。后来他参了军，具体报名和离家过程仍待补充访谈。'
  ]};
  const bios={yan:'乔文浩的姥姥。1956年出生，在陕西定边长大。她的童年，有上学的快乐，也有照顾家人的重担。',wei:'魏思晗的姥爷。在沈阳铁西工人村长大，后来随家人迁居西安。他讲述童年的饭食、出行与生活变化。'};
- const shortRoutes={yan:[0,5,7],wei:[0,3,4]};
- const states={};let selected=null,story=null,answers=[],step=0,route=[],phase='picker',readIndex=0,returnPhase=null;
+
+ const states={};let selected=null,story=null,index=0,chosen=0,phase='picker';
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const button=(action,label,cls='button')=>`<button type="button" class="${cls}" data-life="${action}">${label}</button>`;
- function save(){if(selected&&['choice','feedback','summary'].includes(phase))states[selected]={answers:[...answers],step,route:[...route],phase};}
- function choosePerson(id){if(!stories[id])return false;selected=id;story=stories[id];return true;}
- function audioFor(ix){
-  const voiceIds={yan:['111','117','053','037','137','181','215','259'],wei:['004','153','120','113','097','078','083','108']};
-  const id=voiceIds[selected][ix],label=story.scenes[ix].title;
-  return `<figure class="evidence-audio"><figcaption><strong>听本人讲述</strong> · ${esc(label)}<small>第一次访谈 · 对应原声节选</small></figcaption><audio controls preload="none" aria-label="${esc(story.name+'：'+label)}" src="assets/interviews-clean/${selected}-01-${id}.mp3"></audio></figure>`;
- }
-
- function evidence(ix,open=false){
-  const s=story.scenes[ix],rows=typeof storyEvidence==='undefined'?[]:storyEvidence[selected]?.[ix]||[];
-  const text=rows.map(r=>`<p class="evidence-time">${esc(story.name)} · ${esc(r.time)}</p><blockquote>${esc(r.text)}</blockquote>`).join('');
-  return `<details class="life-source"${open?' open':''}><summary>读采访原文与出处${rows.length?' · '+rows.length+'段节选':''}</summary><p class="evidence-label">第一次访谈 · ${esc(story.date)}</p>${text||'<p>这段尚无可展示的原文节选。</p>'}<p class="note">对应记录：${esc(s.source)}</p><p class="note">保留记录中的口语；转录可能有错字，部分时间与细节仍待核实。这是个人回忆。</p></details>`;
- }
- function pauseAudio(){if(typeof document.querySelectorAll==='function')document.querySelectorAll('#life-game audio').forEach(a=>a.pause());}
- if(typeof window!=='undefined')window.addEventListener('hashchange',()=>{if(location.hash!=='#game')pauseAudio();});
  function render(focus=true){
-  pauseAudio();
-  if(phase==='picker'){
-   root.innerHTML='<p class="lead">想先认识谁？</p><p class="note">先选一位受访者，读真实经历、听原声。动画体验可选，只需做一次选择。</p><div class="life-people">'+Object.entries(stories).map(([id,p])=>`<article class="life-person"><p class="eyebrow">受访者</p><h2>${esc(p.name)}</h2><p>${esc(bios[id])}</p><div class="life-actions">${button('read-'+id,'读真实经历与原声')}${button('person-'+id,states[id]?'继续体验':'试一段动画故事','secondary')}</div></article>`).join('')+'</div>';
-  }else if(phase==='reading'){
-   const s=story.scenes[readIndex],rows=typeof storyEvidence==='undefined'?[]:storyEvidence[selected]?.[readIndex]||[],quote=rows.find(r=>r.text.length>8)?.text;
-   root.innerHTML=`<p class="eyebrow">真实经历 · 依据本人访谈整理</p><h2>${esc(story.name)}</h2><p class="person-bio">${esc(bios[selected])}</p><details class="life-source"><summary>认识受访者与访谈</summary><p>${esc(story.title)}</p><p>${selected==='yan'?'她是家中五个孩子里的老大，父亲是一名皮匠。她讲述的经历从定边童年延伸到后来在内蒙古的生活。':'他和妹妹在沈阳上学，父母白天都要工作。后来父亲调动工作，全家迁居西安。'}</p><p>本页依据${esc(story.date)}第一次访谈整理。部分经历延伸至1965年以后；尚待确认的年份、年龄与细节在各段出处中保留说明。</p></details><details class="memory-topic-list"><summary>换一段记忆 · 共${story.scenes.length}个主题</summary><div class="memory-topics">${story.scenes.map((s,i)=>`<button type="button" class="secondary" data-life="topic-${i}" aria-pressed="${readIndex===i}">${esc(s.title)}</button>`).join('')}</div></details><article class="memory-reading"><p class="eyebrow">${esc(s.age)}</p><h3>${esc(s.title)}</h3><p class="life-story">${esc(facts[selected][readIndex])}</p>${quote?'<blockquote class="memory-pullquote">'+esc(quote.length>100?quote.slice(0,100)+'〔节选〕':quote)+'</blockquote>':''}${audioFor(readIndex)}${evidence(readIndex)}</article><div class="life-actions">${button('read-next',readIndex===story.scenes.length-1?'回到第一段':'下一段真实经历','secondary')}${returnPhase?button('back-experience','返回刚才的体验','secondary'):button('person-'+selected,'试一段动画故事','secondary')}</div>`;
-  }else if(phase==='intro'){
-   root.innerHTML=`<p class="eyebrow">一个片段 · 做一次选择即可结束</p><h2>${esc(story.name)}</h2><p>${esc(bios[selected])}</p><p>在回忆场景中做一个选择，再看看${selected==='yan'?'她':'他'}真实经历了什么。</p><p class="life-notice"><strong>选项与反馈是补写情境。</strong>你的选择不会改变受访者真实的人生，也没有对错评分。</p><div class="life-actions">${button('start','开始单幕体验')}${button('read-'+selected,'直接看真实经历','secondary')}</div><details class="extra-experience"><summary>想了解更多？</summary><p>还想继续，可以选择三幕或完整八幕。</p>${button('short','体验三个片段','secondary')}${button('full','体验完整八幕','secondary')}</details>`;
-  }else if(phase==='summary'){
-   root.innerHTML=`<p class="eyebrow">这次体验到这里就好</p><h2>你走过的${route.length}个片段</h2><p>下面保存的是你在<strong>补写情境</strong>中的选择。</p><ol class="life-review">${route.map((ix,i)=>`<li><h3>${esc(story.scenes[ix].title)}</h3><p>你的选择：${esc(story.scenes[ix].choices[answers[i]][0])}</p><p><strong>真实经历：</strong>${esc(facts[selected][ix])}</p></li>`).join('')}</ol><div class="life-actions">${button('read-'+selected,'继续看真实经历')}${button('download','保存这次回顾','secondary')}${button('restart','再体验一次','secondary')}</div>`;
-  }else{
-   const ix=route[step],s=story.scenes[ix],chosen=answers[step];
-   const controls=phase==='feedback'?button('next',step===route.length-1?'结束这次体验':'下一个片段')+button('rechoose','重新选择','secondary'):'';
-   const choices=phase==='choice'?s.choices.map((c,i)=>button('choose-'+i,`<span class="life-letter">${'ABC'[i]}</span><span>${esc(c[0])}</span>`,'life-choice')).join(''):'';
-   const visual=window.MemoryNovel?window.MemoryNovel.stage({person:selected,index:ix,title:s.title,age:s.age,text:phase==='choice'?s.text:facts[selected][ix],choices,feedback:phase==='feedback',selection:phase==='feedback'?s.choices[chosen][0]:'',controls}):`<h2>${esc(s.title)}</h2><p>${esc(s.text)}</p>${choices}${controls}`;
-   root.innerHTML=`<div class="life-progress"><span>第 ${step+1} 个片段 / 共 ${route.length} 个</span><span>${phase==='feedback'?'回到真实经历':'走进回忆'}</span></div><progress max="${route.length}" value="${phase==='feedback'?step+1:step}" aria-label="已完成片段数"></progress>${visual}${phase==='feedback'?`<details><summary>看看这个选择的情境反馈（补写）</summary><p>${esc(s.choices[chosen][1])}</p></details>`:''}<div class="vn-review-actions">${button('peek-'+ix,'看看真实经历','secondary')}</div><details class="vn-evidence"><summary>听原声 · 查看采访依据</summary>${audioFor(ix)}${evidence(ix)}</details><p class="note">插画为场景示意。选项与情境反馈为补写，不改变真实人生。可随时离开。</p>`;
-
+  if(phase==='picker')root.innerHTML='<p class="note">根据访谈改编，选项为情境补写。</p><div class="life-people">'+Object.entries(stories).map(([id,p])=>`<article class="life-person"><h2>${esc(p.name)}</h2><p>${id==='yan'?'乔文浩的姥姥':'魏思晗的姥爷'}</p><div class="life-actions">${button('person-'+id,states[id]?'继续故事':'开始故事')}</div></article>`).join('')+'</div>';
+  else if(phase==='end')root.innerHTML=`<h2>这段故事，到这里。</h2><div class="life-actions">${index<7?button('more','继续下一幕'):''}${button('people','选择人物','secondary')}${button('restart','重新开始','secondary')}</div>`;
+  else{
+   const s=story.scenes[index],feedback=phase==='feedback';
+   const choices=feedback?'':s.choices.map((c,i)=>button('choose-'+i,`<span class="life-letter">${'ABC'[i]}</span><span>${esc(c[0])}</span>`,'life-choice')).join('');
+   const controls=feedback?button('finish','结束这一幕')+(index<7?button('more','继续下一幕','secondary'):''):'';
+   root.innerHTML=window.MemoryNovel.stage({person:selected,index,title:s.title,age:s.age,text:feedback?facts[selected][index]:s.text,choices,feedback,controls})+`<div class="life-actions">${button('people','选择人物','secondary')}</div>`;
   }
-  if(phase!=='picker')root.innerHTML+='<div class="life-actions">'+button('people','选择其他人物','secondary')+'</div>';
-  if(typeof document.querySelectorAll==='function')document.querySelectorAll('#life-game audio').forEach(a=>{
-   a.addEventListener('play',()=>{document.querySelectorAll('#life-game audio').forEach(other=>{if(other!==a)other.pause();});root.querySelector?.('.vn-stage')?.classList.add('vn-speaking');});
-   for(const event of ['pause','ended'])a.addEventListener(event,()=>root.querySelector?.('.vn-stage')?.classList.remove('vn-speaking'));
-   a.addEventListener('error',()=>{const p=document.createElement('p');p.className='note';p.textContent='原声暂未加载，仍可阅读采访原文。';a.replaceWith(p);},{once:true});
-  });
-  if(window.MemoryNovel)window.MemoryNovel.layout();
+  if(selected&&phase!=='picker')states[selected]={index,phase};
+  window.MemoryNovel?.layout();
   if(focus){root.focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'auto'});}
  }
  root.addEventListener('click',e=>{
-  const action=e.target.closest('[data-life]')?.dataset.life;if(!action)return;
-  if(action==='people'){save();phase='picker';returnPhase=null;}
-  else if(action.startsWith('read-')&&action!=='read-next'){save();if(!choosePerson(action.slice(5)))return;phase='reading';readIndex=0;returnPhase=null;}
-  else if(action==='read-next'&&phase==='reading'){readIndex=(readIndex+1)%story.scenes.length;}
-  else if(action.startsWith('topic-')&&phase==='reading'){const ix=Number(action.slice(6));if(!Number.isInteger(ix)||ix<0||ix>=story.scenes.length)return;readIndex=ix;}
-  else if(action.startsWith('peek-')&&['choice','feedback'].includes(phase)){save();returnPhase=phase;readIndex=route[step];phase='reading';}
-  else if(action==='back-experience'&&phase==='reading'&&returnPhase){phase=returnPhase;returnPhase=null;}
-  else if(action.startsWith('person-')){save();if(!choosePerson(action.slice(7)))return;returnPhase=null;const old=states[selected];if(old){answers=[...old.answers];step=old.step;route=[...old.route];phase=old.phase;}else phase='intro';}
-  else if(['start','short','full','restart'].includes(action)){route=action==='full'?story.scenes.map((_,i)=>i):action==='restart'?route:action==='short'?[...shortRoutes[selected]]:[shortRoutes[selected][0]];answers=[];step=0;phase='choice';}
-  else if(action.startsWith('choose-')&&phase==='choice'){const n=Number(action.slice(7));if(!Number.isInteger(n)||n<0||n>2)return;answers[step]=n;phase='feedback';}
-  else if(action==='rechoose'&&phase==='feedback')phase='choice';
-  else if(action==='next'&&phase==='feedback'){if(step===route.length-1)phase='summary';else{step++;phase='choice';}}
-  else if(action==='download'&&phase==='summary'){
-   const lines=['家书万金 · 人物片段回顾',story.name+' · '+story.date+'第一次访谈','选项为补写情境，真实经历另列。',...route.flatMap((ix,i)=>[story.scenes[ix].title,'我的选择：'+story.scenes[ix].choices[answers[i]][0],'真实经历：'+facts[selected][ix],'采访依据：'+story.scenes[ix].source,''])];
-   try{const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='家书万金-'+story.name+'-片段回顾.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-   catch{const p=document.createElement('p');p.className='note';p.setAttribute('role','status');p.textContent='暂时无法保存文件，可截图保留回顾。';root.append(p);}return;
-  }
-  else return;
-  save();render();
- });
- render(false);
+  const a=e.target.closest('[data-life]')?.dataset.life;if(!a)return;
+  if(a==='people')phase='picker';
+  else if(a.startsWith('person-')){selected=a.slice(7);if(!stories[selected])return;story=stories[selected];index=states[selected]?.index||0;phase=states[selected]?.phase||'choice';}
+  else if(a.startsWith('choose-')&&phase==='choice'){chosen=Number(a.slice(7));if(!Number.isInteger(chosen)||chosen<0||chosen>2)return;phase='feedback';}
+  else if(a==='more'&&index<7){index++;phase='choice';}
+  else if(a==='finish'&&phase==='feedback')phase='end';
+  else if(a==='restart'){index=0;phase='choice';}
+  else return;render();
+ });render(false);
 })();

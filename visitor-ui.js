@@ -1,4 +1,12 @@
 (()=>{
+ let notice=null,returnFocus=null;
+ window.showVisitorNotice=(title,message,options={})=>{
+  if(!notice){notice=document.createElement('dialog');notice.id='visitor-notice';notice.setAttribute('aria-labelledby','visitor-notice-title');document.body.append(notice);notice.addEventListener('close',()=>returnFocus?.focus?.());}
+  returnFocus=document.activeElement;notice.replaceChildren();
+  const h=document.createElement('h2');h.id='visitor-notice-title';h.textContent=title;const p=document.createElement('p');p.textContent=message;const b=document.createElement('button');b.type='button';b.textContent=options.label||'知道了';b.onclick=()=>{notice.close();options.onConfirm?.();};notice.append(h,p,b);
+  if(!notice.open)notice.showModal();
+ };
+
  let header=document.querySelector('header');if(!header){header=document.createElement('header');document.body.prepend(header);}
  let back=header&&[...header.querySelectorAll('a')].find(a=>/返回/.test(a.textContent));
  if(header&&!back){back=document.createElement('a');back.href='index.html#home';back.textContent='返回主页';header.prepend(back);}
