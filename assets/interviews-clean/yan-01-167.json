@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0.87,1,1,0,0.536,0.15,0.322,0.894,1,0.762,0.86,1,0.844,0.17,0.107,0.099,0.151,0.083,0.022,0.064,0.049,0,0],"cues":[[0.0,1.5,"那个时候他们还小。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

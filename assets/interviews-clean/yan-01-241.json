@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0.515,0.084,0,0,0,0,0,0,1,1,1,1,1,1,0.179,0,0.633,0.182,1,1],"cues":[[0.0,1,"哎，不到小 2 年。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

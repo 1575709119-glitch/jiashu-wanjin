@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0,0.548,1,1,1,1,1,1,0.017,1,1,0.893,1,0.624,0,1,1],"cues":[[0.2,1,"跟我一辈，我弟弟。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

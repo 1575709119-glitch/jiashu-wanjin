@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0.648,0.209,0.054,0,0,0,0.16,1,1,1,0.584,1,0.828,0.632,0.651,0.297,0.183,0,0,0],"cues":[[0.0,0.9,"文化大。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

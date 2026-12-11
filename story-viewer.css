@@ -4,3 +4,5 @@
 @media(min-width:701px){.portrait{position:sticky;top:16px;align-self:start}}
 
 .person-relationship{font-size:13px;color:#81715e;margin:6px 0 12px}.person-picker{flex-wrap:wrap}.source-answer{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin:12px 0;padding:10px 0;background:none;border:0;border-bottom:1px solid #e2d8c7;border-radius:0}.source-answer .source-cite{flex-basis:100%;margin:0 0 2px}.source-answer .source-actions{margin:0}.source-answer>.source-original{margin:0;padding:0;border:0;flex:1;min-width:0}.source-original>summary{display:inline-block;list-style:none;padding:6px 12px;border:1px solid #b9aa94;border-radius:5px;font-size:13px;background:#fcf8ef;cursor:pointer}.source-original>summary::-webkit-details-marker{display:none}.source-original[open]{flex-basis:100%}.source-original[open]>summary{background:#e9dfce}.source-original>p{padding:0 2px}.answer-note{margin-bottom:10px}
+
+.question-help{border:0;margin:10px 0;padding:0;color:#81715e}.question-help summary{font-size:12px}#question-starters{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#question-starters button{font-size:12px;padding:5px 8px}

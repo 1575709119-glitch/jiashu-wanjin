@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0,0,0,1,1,0.816,1,1,0.535,0.041,0,0.544,0.825,0.615,1,0.21,0.115],"cues":[[0.3,1,"没有考虑。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

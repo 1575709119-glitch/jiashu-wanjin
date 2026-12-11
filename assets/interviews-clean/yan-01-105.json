@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0,0,0,0,0,0,0,0,1,1,1,0.439,0.15,0.979,0.579,0.143,0],"cues":[[0.55,0.9,"8 岁。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

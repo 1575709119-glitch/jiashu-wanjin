@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0.081,1,1,1,1,0.989,1,1,1,1,1,1,0.632,0.113,0.146,0,0,0,1,1,1,1,0.678,0.354,0.282,0.107,0.032,0.241,0.168,0.073,0.032,0,0,0,0,0,0],"cues":[[0.15,1.65,"哦， 4 年吧。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

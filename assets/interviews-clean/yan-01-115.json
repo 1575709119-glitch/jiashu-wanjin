@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0.561,1,1,1,1,1,1,0.431,1,1,1,0.335,0,0,0,0,0,0,0.358,0.325],"cues":[[0.0,1,"铅笔。"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}

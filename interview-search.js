@@ -8,11 +8,24 @@ export function interviewTerms(text){
  const phrases=['父亲','母亲','兄弟姐妹','内蒙古','居住','玩耍','童年','疾病'];
  return [...new Set([...words.filter(w=>!phrases.some(p=>p.includes(w))),...phrases.filter(p=>s.includes(p))].filter(w=>!stop.has(w)&&w.length>=2))];
 }
-export function createInterviewSearch(library){
+export function createInterviewSearch(library,{intents=[]}={}){
+ if(!Array.isArray(intents))intents=[];
  const passages=library.passages,docs=passages.map(p=>({p,text:normalizeInterviewText(p.text),context:normalizeInterviewText(p.context||''),terms:new Set(interviewTerms(p.text))}));
  const all=normalizeInterviewText(passages.map(p=>p.text+' '+p.context).join('\n'));
  function search(question){
-  if(/^(你好|您好|hello|hi|可以问什么|你是谁)[！!？?。\s]*$/i.test(question.trim()))return {kind:'clarify',results:[]};
+  if(/^(你好|您好|hello|hi|可以问什么)[！!？?。\s]*$/i.test(question.trim()))return {kind:'clarify',results:[]};
+  const who=library.name==='魏志勇'?'wei':'yan';
+  const intent=intents.find(i=>new RegExp(i.pattern,'i').test(question));
+  if(intent){
+   const rawTerms=interviewTerms(question),known=normalizeInterviewText(all+' '+intent.question+' '+intent.pattern);
+   const unsafe=rawTerms.filter(t=>!known.includes(t)&&!['年纪','介绍','自己','出生','年龄','名字','一日三餐','生活','平常','平时','原因','后来','几几年','哪些','过日子'].includes(t));
+   if(!unsafe.length&&!/最喜欢|最爱/.test(question)){
+    if(who==='yan'&&intent.id==='move'&&/西安|三线/.test(question))return {kind:'missing',results:[]};
+    const ids=intent.passages[who]||[],selected=ids.map(id=>passages.find(p=>p.id===id)).filter(Boolean);
+    if(!selected.length)return {kind:'missing',results:[],terms:rawTerms};
+    return {kind:'found',terms:rawTerms,results:selected,intent:intent.id,note:intent.note||''};
+   }
+  }
   let terms=interviewTerms(question);if(terms.length>1)terms=terms.filter(t=>t!=='童年');if(!terms.length)return {kind:'clarify',results:[]};
   // An unrecorded specific subject must not be answered using a broad word such as “吃”.
   const unknown=terms.filter(t=>!all.includes(t));
@@ -30,7 +43,7 @@ export function createInterviewSearch(library){
    score/=1+Math.log1p(d.p.text.length/180)*.25;return {passage:d.p,score,coverage:covered/terms.length};
   }).filter(Boolean).sort((a,b)=>b.score-a.score);
   if(!scored.length)return {kind:'missing',results:[],terms};
-  return {kind:'found',terms,results:scored.filter(s=>s.score>=scored[0].score*.65).slice(0,8).map(s=>s.passage)};
+  return {kind:'found',terms,results:scored.filter(s=>s.score>=scored[0].score*.65).map(s=>s.passage)};
  }
  return {search};
 }

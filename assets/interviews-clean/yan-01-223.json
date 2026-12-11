@@ -1,0 +1,1 @@
+{"step":0.05,"levels":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.371,1,1,1,1,0.495,1,1,0.281,1,1,0.252,0.115,1,0.089,0,0,0,0,0,1,1,0.393,0,0],"cues":[[0.75,1.9,"谁还在世？"]],"captionTiming":"estimated-from-speech-energy-and-transcript","audioProcessing":"speaker-confidence-masking + conservative WPE + light denoise + loudness normalization","silenceSkips":[]}
