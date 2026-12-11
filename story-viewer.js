@@ -1,4 +1,4 @@
-import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=compact3';
+import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=autovoice4';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
 import {createSpeakingAvatar} from './recorded-avatar.js?v=story1';
@@ -42,8 +42,8 @@ function voiceButtons(){
  $('#pause-voice').textContent=audio.paused?'继续播放':'暂停原声';
 }
 function formatTime(n){n=Math.max(0,Math.floor(n||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-async function listen(passage){
- if(currentPassage?.id===passage.id){if(audio.paused)try{await audio.play();}catch{status('原声暂时无法播放，请重试。');}else audio.pause();voiceButtons();return;}
+async function listen(passage,{restart=false}={}){
+ if(!restart&&currentPassage?.id===passage.id){if(audio.paused)try{await audio.play();}catch{status('原声暂时无法播放，请重试。');}else audio.pause();voiceButtons();return;}
  const id=++requestId;audio.pause();speech=null;voiceLevel=0;currentPassage=passage;updateCaption();
  audio.src=passage.audio;$('#voice-controls').hidden=false;status('正在准备这一段采访原声…');
  // Start playback from the visitor's click; subtitle data loads independently.
@@ -87,7 +87,7 @@ $('#pause-voice').onclick=()=>{if(currentPassage)listen(currentPassage);};
 function renderAnswer(question,result,continuation=false){
  const article=document.createElement('article');article.className='answer-entry';
  const heading=document.createElement('h2');heading.className='visitor-question';heading.textContent=question;article.append(heading);
- const note=document.createElement('p');note.className='answer-note';note.textContent='找到相关采访，可听原声或展开原文。';article.append(note);
+ const note=document.createElement('p');note.className='answer-note';note.textContent='自动播放最相关的原声，也可选择其他段落。';article.append(note);
  result.results.slice(0,continuation?2:3).forEach(passage=>{
   const card=document.createElement('section');card.className='source-answer';
    const cite=document.createElement('p');cite.className='source-cite';cite.textContent=library.name+' · 第一次访谈 · '+passage.time;card.append(cite);
@@ -113,11 +113,13 @@ $('#question-form').onsubmit=e=>{
   if(result.kind!=='found'){$('#answer-feedback').textContent=result.kind==='clarify'?'请说得具体一点，例如想了解家庭、上学或工作中的哪件事。':'在已接入的采访记录里，没有找到足够依据回答这个问题。不会补写或猜测。';return;}
   lastAnswer={...result,shown:result.results.slice(0,3).map(p=>p.id)};renderAnswer(q,result);
  }
- $('#answer-feedback').textContent='找到相关原文。可阅读出处和上下文，或点“听这段原声”。';
+ $('#answer-feedback').textContent='已找到相关采访，正在播放原声回答。原文可按需展开。';
+ // Keep play() inside the submit gesture so mobile Safari can authorize sound.
+ listen(result.results[0],{restart:true});
 };
 $('#retry-model').onclick=()=>location.reload();
 async function loadLibrary(){
- $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=compact3`);if(!r.ok)throw Error();library=await r.json();searcher=createInterviewSearch(library);$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+library.transcriptStatus;$('#answer-feedback').textContent='可以自由提问，回答从已接入的完整访谈记录中查找。';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
+ $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=autovoice4`);if(!r.ok)throw Error();library=await r.json();searcher=createInterviewSearch(library);$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+library.transcriptStatus;$('#answer-feedback').textContent='可以自由提问，回答从已接入的完整访谈记录中查找。';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
 }
 async function init(){
  try{
