@@ -1,7 +1,7 @@
 // Search only the selected person's interview. Answers remain verbatim extracts.
 const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('zh',{granularity:'word'}):null;
 const aliases=[[/爹妈|爸妈/g,'父母'],[/生病|得病|疾病|病/g,'疾病'],[/我爸|爸爸|老爹|爹爹/g,'父亲'],[/我妈|妈妈/g,'母亲'],[/家里有几个孩子|几个孩子|姊妹/g,'兄弟姐妹'],[/住在|住的|住处|住哪里|住哪儿/g,'居住'],[/好玩|玩耍|玩儿|玩的|玩/g,'玩耍'],[/最喜欢/g,'喜欢'],[/爸爸|老爹|爹爹/g,'父亲'],[/妈妈|母亲|阿妈/g,'母亲'],[/兄弟姐妹|弟弟妹妹|兄妹|姐妹|姐弟/g,'兄弟姐妹'],[/内蒙古|内蒙/g,'内蒙古'],[/皮匠|学徒|职业|干什么工作|做什么工作|做什么活|干什么活/g,'工作'],[/学校环境|教室|校舍|上学的地方/g,'学校'],[/伙食|食物|吃饭|饮食/g,'粮食'],[/儿时|小时候/g,'童年'],[/春节|过春节|过年/g,'过年'],[/生于|哪年出生/g,'出生'],[/结婚|婚姻/g,'结婚'],[/衣裳|穿着/g,'衣服'],[/搬家|迁居/g,'搬家'],[/读书|上学/g,'上学']];
-const stop=new Set('你 您 我 他 她 它 他们 她们 我们 你们 姥姥 姥爷 奶奶 爷爷 受访者 闫积娥 魏志勇 的 了 呢 吗 啊 呀 吧 是 在 有 没有 不 怎么 什么 怎样 怎么样 如何 为何 为什么 哪些 哪个 哪一 多少 几个 几岁 时候 什么时候 当时 那个 这个 那时候 那时 现在 曾经 以前 后来 到底 可以 能不能 能 不能 讲 讲讲 讲述 说 说说 告诉 想 知道 了解 关于 有关 一下 一点 一些 事情 故事 经历 采访 原声 记录 请 请问 帮我 给我 和 与 及 又 还 曾 在哪 哪里 从 到 去 做 用 认为 感觉 觉得 印象 是不是 是否 最 最深刻 比较 特别 记得 怎样的 什么样 什么样的'.split(' '));
+const stop=new Set('都 要 交 花费 多少钱 过得 苦不苦 辛苦 艰苦 你 您 我 他 她 它 他们 她们 我们 你们 姥姥 姥爷 奶奶 爷爷 受访者 闫积娥 魏志勇 的 了 呢 吗 啊 呀 吧 是 在 有 没有 不 怎么 什么 怎样 怎么样 如何 为何 为什么 哪些 哪个 哪一 多少 几个 几岁 时候 什么时候 当时 那个 这个 那时候 那时 现在 曾经 以前 后来 到底 可以 能不能 能 不能 讲 讲讲 讲述 说 说说 告诉 想 知道 了解 关于 有关 一下 一点 一些 事情 故事 经历 采访 原声 记录 请 请问 帮我 给我 和 与 及 又 还 曾 在哪 哪里 从 到 去 做 用 认为 感觉 觉得 印象 是不是 是否 最 最深刻 比较 特别 记得 怎样的 什么样 什么样的'.split(' '));
 export function normalizeInterviewText(text){let s=String(text||'').normalize('NFKC').toLowerCase();for(const [re,to]of aliases)s=s.replace(re,to);return s;}
 export function interviewTerms(text){
  const s=normalizeInterviewText(text),words=segmenter?[...segmenter.segment(s)].filter(v=>v.isWordLike).map(v=>v.segment):(s.match(/[\u4e00-\u9fff]{2}|[a-z0-9]+/g)||[]);

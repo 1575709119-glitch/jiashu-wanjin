@@ -1,5 +1,5 @@
 (function(){
- const backgrounds={yan:[0,0,1,1,1,1,6,4],wei:[2,2,3,7,3,5,5,0]};
+ const backgrounds={yan:[0,0,1,1,1,1,6,4],wei:[2,2,3,7,2,5,5,0]};
  const escape=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function stage({person,index,title,age,text,choices,feedback=false,selection='',controls=''}){
   const cell=backgrounds[person][index]??0,name=person==='yan'?'闫积娥':'魏志勇',relation=person==='yan'?'乔文浩的姥姥':'魏思晗的姥爷';
