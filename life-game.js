@@ -56,7 +56,7 @@ const yanScenes = [
  '他回忆，与同伴用弹弓打坏仪表后，面对父亲询问先否认，后来承认参与。赔偿的具体金额和人数尚待核实。',
  '他回忆1968年复课后，实际学习经历与名义年级并不一致。后来他参了军，具体报名和离家过程仍待补充访谈。'
  ]};
- const bios={yan:'1956年出生，在陕西定边长大。她的童年，有上学的快乐，也有照顾家人的重担。',wei:'在沈阳铁西工人村长大，后来随家人迁居西安。他讲述童年的饭食、出行与生活变化。'};
+ const bios={yan:'乔文浩的姥姥。1956年出生，在陕西定边长大。她的童年，有上学的快乐，也有照顾家人的重担。',wei:'魏思晗的姥爷。在沈阳铁西工人村长大，后来随家人迁居西安。他讲述童年的饭食、出行与生活变化。'};
  const shortRoutes={yan:[0,5,7],wei:[0,3,4]};
  const states={};let selected=null,story=null,answers=[],step=0,route=[],phase='picker',readIndex=0,returnPhase=null;
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

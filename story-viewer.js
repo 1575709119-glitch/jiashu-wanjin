@@ -1,4 +1,4 @@
-import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=interview2';
+import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=compact3';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
 import {createSpeakingAvatar} from './recorded-avatar.js?v=story1';
@@ -29,6 +29,7 @@ scene.add(new T.HemisphereLight('#fff8ed','#8e8b85',1.8));const light=new T.Dire
 const stool=createStool(person);scene.add(stool);
 $('#person-title').textContent=person==='wei'?'魏志勇 · 坐下来，听他讲':'闫积娥 · 坐下来，听她讲';
 document.title=$('#person-title').textContent+'｜家书万金';
+$('#person-relationship').textContent=person==='wei'?'魏思晗的姥爷 · 采访者：魏思晗':'乔文浩的姥姥 · 采访者：乔文浩';
 document.querySelectorAll('[data-person]').forEach(a=>{if(a.dataset.person===person)a.setAttribute('aria-current','page');});
 $('#question').placeholder=person==='wei'?'例如：小时候吃什么？':'例如：小时候的学校是什么样的？';
 const status=text=>$('#status').textContent=text;
@@ -86,13 +87,12 @@ $('#pause-voice').onclick=()=>{if(currentPassage)listen(currentPassage);};
 function renderAnswer(question,result,continuation=false){
  const article=document.createElement('article');article.className='answer-entry';
  const heading=document.createElement('h2');heading.className='visitor-question';heading.textContent=question;article.append(heading);
- const note=document.createElement('p');note.className='answer-note';note.textContent='采访中的相关原文';article.append(note);
+ const note=document.createElement('p');note.className='answer-note';note.textContent='找到相关采访，可听原声或展开原文。';article.append(note);
  result.results.slice(0,continuation?2:3).forEach(passage=>{
   const card=document.createElement('section');card.className='source-answer';
-  const quote=document.createElement('blockquote');quote.textContent=quoteExcerpt(passage,result.terms);card.append(quote);
-  const cite=document.createElement('p');cite.className='source-cite';cite.textContent=library.name+' · 第一次访谈 · '+passage.time;card.append(cite);
+   const cite=document.createElement('p');cite.className='source-cite';cite.textContent=library.name+' · 第一次访谈 · '+passage.time;card.append(cite);
   const actions=document.createElement('div');actions.className='source-actions';const button=document.createElement('button');button.type='button';button.dataset.listen=passage.id;button.textContent='听这段原声';button.onclick=()=>listen(passage);actions.append(button);card.append(actions);
-  const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='展开上下文';detail.append(summary);
+  const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='查看原文';detail.className='source-original';detail.open=false;detail.append(summary);
   if(passage.context){const prompt=document.createElement('p');prompt.className='interviewer-context';prompt.textContent='采访者：'+passage.context;detail.append(prompt);}
   const full=document.createElement('p');full.textContent=passage.speaker+'：'+passage.text;detail.append(full);card.append(detail);article.append(card);
  });
@@ -117,7 +117,7 @@ $('#question-form').onsubmit=e=>{
 };
 $('#retry-model').onclick=()=>location.reload();
 async function loadLibrary(){
- $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=interview2`);if(!r.ok)throw Error();library=await r.json();searcher=createInterviewSearch(library);$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+(library.unindexed.length?'第二、三次录音尚无核对后的文字，暂未纳入。':'')+library.transcriptStatus;$('#answer-feedback').textContent='可以自由提问，回答从已接入的完整访谈记录中查找。';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
+ $('#ask-button').disabled=true;try{const r=await fetch(`assets/interviews/${person}-01.json?v=compact3`);if(!r.ok)throw Error();library=await r.json();searcher=createInterviewSearch(library);$('#coverage-text').textContent=library.name+'：第一次访谈完整文字记录，'+library.passages.length+'段可检索原文。'+library.transcriptStatus;$('#answer-feedback').textContent='可以自由提问，回答从已接入的完整访谈记录中查找。';}catch{$('#answer-feedback').textContent='采访记录未能加载，请刷新或换网络重试。';}finally{$('#ask-button').disabled=!searcher;}
 }
 async function init(){
  try{
