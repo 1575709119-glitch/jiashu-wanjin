@@ -3,6 +3,7 @@
  let back=header&&[...header.querySelectorAll('a')].find(a=>/返回/.test(a.textContent));
  if(header&&!back){back=document.createElement('a');back.href='index.html#home';back.textContent='返回主页';header.prepend(back);}
  if(back){back.classList.add('site-back');back.textContent=back.textContent.replace(/[←→↗↖⇧↑↓]/g,'').trim();}
+ document.querySelectorAll('main a').forEach(a=>{if(/^[←\s]*返回/.test(a.textContent))a.hidden=true;});
  const isIndex=location.pathname.endsWith('/')||location.pathname.endsWith('index.html');
  function nav(){if(back&&isIndex)back.hidden=!location.hash||location.hash==='#home';}
  nav();window.addEventListener('hashchange',nav);
