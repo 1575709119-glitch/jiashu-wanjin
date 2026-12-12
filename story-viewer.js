@@ -1,8 +1,8 @@
 import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=story8';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
-import {createSpeakingAvatar} from './recorded-avatar.js?v=model16';
-import {createWeiAvatar} from './wei-avatar.js?v=model16';
+import {createSpeakingAvatar} from './recorded-avatar.js?v=model17';
+import {createWeiAvatar} from './wei-avatar.js?v=model17';
 export function createStool(person){
  const group=new T.Group();group.name='Simple_Wooden_Stool';
  const wood=new T.MeshStandardMaterial({color:'#76543b',roughness:.88});

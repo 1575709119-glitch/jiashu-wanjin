@@ -1,4 +1,4 @@
-import {optimizedModelBytes} from './model-transfer.js?v=model16';
+import {optimizedModelBytes} from './model-transfer.js?v=model17';
 import {smoothCharacterSurfaces} from './surface-smoothing.js?v=reliable10';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 export function validateGLB(buffer){

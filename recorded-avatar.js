@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {loadCharacterModel,loadSync} from './model-loader.js?v=model16';
+import {loadCharacterModel,loadSync} from './model-loader.js?v=model17';
 import {speechPose} from './phonetic-sync.js';
 const modelURL='assets/theatre/yan-interview-complete.glb';
 export async function createSpeakingAvatar({onProgress,software=false}={}){
