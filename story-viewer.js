@@ -1,8 +1,8 @@
 import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=story8';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
-import {createSpeakingAvatar} from './recorded-avatar.js?v=reliable10';
-import {createWeiAvatar} from './wei-avatar.js?v=reliable10';
+import {createSpeakingAvatar} from './recorded-avatar.js?v=model16';
+import {createWeiAvatar} from './wei-avatar.js?v=model16';
 export function createStool(person){
  const group=new T.Group();group.name='Simple_Wooden_Stool';
  const wood=new T.MeshStandardMaterial({color:'#76543b',roughness:.88});
@@ -35,7 +35,7 @@ function showSuggestions(current){
  host.hidden=!host.children.length;
 }
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(35,1,.02,20),target=new T.Vector3(0,.76,0);
-scene.add(new T.HemisphereLight('#fff8ed','#8e8b85',1.8));const light=new T.DirectionalLight('#fff5e8',2.1);light.position.set(-2,4,4);scene.add(light);
+scene.add(new T.HemisphereLight('#fff8ed','#8e8b85',2.5));const light=new T.DirectionalLight('#fff5e8',.85);light.position.set(-2,4,4);scene.add(light);
 const stool=createStool(person);scene.add(stool);
 $('#person-title').textContent='坐下来，听TA讲';
 document.title=$('#person-title').textContent+'｜家书万金';
