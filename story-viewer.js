@@ -1,3 +1,4 @@
+import {createWeiSpeechMotion} from './wei-speech-motion.js';
 import {createInterviewSearch,quoteExcerpt} from './interview-search.js?v=story8';
 import * as T from './vendor/three.module.min.js';
 import {createCPUPreview} from './cpu-preview.js';
@@ -78,12 +79,14 @@ async function listen(passage,{restart=false}={}){
  syncFor(passage).then(data=>{if(id===requestId){speech=data;updateCaption();}}).catch(()=>{if(id===requestId)status('原声可播放，字幕数据暂未加载。');});
  try{await playing;if(id===requestId){status('');prefetchNext();}}catch{if(id===requestId)status('原声未能播放，请点击回答下方的播放按钮重试。');}voiceButtons();
 }
+const weiSpeechMotion=createWeiSpeechMotion();
 function sourceMotion(now,talking){
  avatar?.tick(now/1000,voiceLevel,talking);
  const at=audio.currentTime/(speech?.step||.05),levels=speech?.levels||[];
  const targetLevel=talking?levels[Math.min(levels.length-1,Math.floor(at))]||0:0;voiceLevel+=(targetLevel-voiceLevel)*.45;
  const blink=Math.exp(-Math.pow(((now/1000)%4.7-3.1)/.075,2));
- avatar?.model?.traverse(o=>{if(!o.morphTargetDictionary)return;const values={Jaw_Open:voiceLevel*.75,Lip_Round:voiceLevel*(.25+.18*Math.sin(audio.currentTime*7)),Lip_Wide:voiceLevel*.15,Blink:blink};for(const [name,value]of Object.entries(values)){const i=o.morphTargetDictionary[name];if(i!==undefined)o.morphTargetInfluences[i]=value;}});
+ const weiMouth=person==='wei'?weiSpeechMotion(now,audio.currentTime,speech,talking):null;
+ avatar?.model?.traverse(o=>{if(!o.morphTargetDictionary)return;const values={Jaw_Open:voiceLevel*.75,Lip_Round:voiceLevel*(.25+.18*Math.sin(audio.currentTime*7)),Lip_Wide:voiceLevel*.15,Blink:blink,...weiMouth};for(const [name,value]of Object.entries(values)){const i=o.morphTargetDictionary[name];if(i!==undefined)o.morphTargetInfluences[i]=value;}});
 }
 function animate(now){
  if(disposed||document.hidden)return;
