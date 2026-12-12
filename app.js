@@ -20,7 +20,7 @@ const dialog=$("#item-dialog"),video=$("#camera"),canvas=$("#scan-canvas");
 const photoInput=$("#photo-input");
 let activePage="home",stream=null,scanTimer=null,scanGeneration=0,returnFocus=null;
 let consecutiveId=null,consecutiveCount=0,scanStartedAt=0,scanFrames=0;
-function scanProgress(count,label){const p=$("#scan-progress");if(p)p.value=count;const t=$("#scan-progress-label");if(t)t.textContent=label;}
+function scanProgress(count,label,total=3){const p=$("#scan-progress");if(p){p.max=total||1;if(total)p.value=count;else p.removeAttribute?.("value");}const t=$("#scan-progress-label");if(t)t.textContent=label;}
 function scanNotice(message){window.showVisitorNotice?.('暂未识别到展品',message);}
 function deadline(promise,ms,message){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>{const e=Error(message);e.name='TimeoutError';reject(e);},ms);})]).finally(()=>clearTimeout(timer));}
 function setStatus(text){$("#scan-status").textContent=text;}
@@ -76,7 +76,7 @@ function route(){
  document.title=`${({home:"家书万金",about:"什么是家书万金",era:"1950—1965年代介绍",game:"走进他们的人生",scan:"扫描识物",credits:"制作人员",missing:"页面未收录"})[activePage]}${activePage==="home"?"":"｜家书万金"}`;
  window.scrollTo(0,0);$("#content").focus({preventScroll:true});
  if(item)openItem(item);
- if(activePage==="scan"&&!item)setStatus("对准完整页面，保持清晰。图像仅在本机处理。");
+ if(activePage==="scan"&&!item){setStatus("对准完整页面，保持清晰。图像仅在本机处理。");window.ExhibitRecognizer?.ready().catch(()=>{});}
 }
 function frameFrom(source,width,height){
  const scale=Math.min(1,640/Math.max(width,height));
@@ -103,13 +103,13 @@ async function startCamera(){
   stream=nextStream;video.srcObject=stream;$("#video-wrap").hidden=false;
   await deadline(video.play(),10000,'摄像头画面未能启动，请关闭其他占用镜头的应用后重试。');
   if(token!==scanGeneration)return;
-  scanProgress(0,'正在加载识别资料');setStatus('正在准备识别…');
+  $("#start-scan").textContent='准备识别…';scanProgress(0,'正在加载识别资料',0);setStatus('正在加载识别资料…');
   if(!window.ExhibitRecognizer)throw Error('识别组件未载入');
-  await deadline(window.ExhibitRecognizer.ready(),20000,'识别资料加载超时，请重试或选择照片识别。');
+  await window.ExhibitRecognizer.ready(({received,total})=>{if(token!==scanGeneration)return;const label=total?'正在下载识别资料 '+Math.min(100,Math.round(received/total*100))+'%':'已下载 '+Math.round(received/1024)+' KB';scanProgress(received,label,total);setStatus(label);});
   if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
   $("#start-scan").hidden=true;$("#video-wrap").dataset.scanning="true";scanStartedAt=Date.now();scanFrames=0;
   scanProgress(0,'寻找展品');setStatus('对准完整封面，保持稳定。');scanFrame(token);
- }catch(error){if(token!==scanGeneration)return;abandoned=true;stopCamera();if(error.name==='TimeoutError'&&/识别/.test(error.message))window.ExhibitRecognizer?.destroy();const message=cameraError(error);setStatus(message);window.showVisitorNotice?.('镜头未能启动',message);}
+ }catch(error){if(token!==scanGeneration)return;abandoned=true;stopCamera();if(error.name==='TimeoutError'&&/识别/.test(error.message))window.ExhibitRecognizer?.destroy();const message=/识别/.test(error.message||'')?error.message:cameraError(error);setStatus(message);window.showVisitorNotice?.(/识别/.test(message)?'识别暂未就绪':'镜头未能启动',message);}
 }
 async function scanFrame(token){
  if(token!==scanGeneration||!stream||activePage!=="scan")return;
@@ -139,7 +139,7 @@ async function recognizePhoto(file){
  let url;
  try{
   if(!window.ExhibitRecognizer)throw Error('组件未载入');
-  await deadline(window.ExhibitRecognizer.ready(),20000,'识别资料加载超时');if(token!==scanGeneration)return;
+  await window.ExhibitRecognizer.ready(({received,total})=>{if(token===scanGeneration)setStatus(total?'正在下载识别资料 '+Math.round(received/total*100)+'%':'已下载 '+Math.round(received/1024)+' KB');});if(token!==scanGeneration)return;
   const image=new Image();url=URL.createObjectURL(file);
   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('图片无法读取'));image.src=url;});
   if(token!==scanGeneration||activePage!=="scan"||document.hidden)return;
