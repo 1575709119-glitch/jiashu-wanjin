@@ -10,6 +10,3 @@
 .followup-questions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 20px}.followup-questions[hidden]{display:none}.followup-questions button{font-size:13px;padding:8px 12px;min-height:40px;background:#fffaf1;color:#7b3029;border:1px solid #cabcaa;border-radius:20px;text-align:left}.followup-questions button:hover{background:#eee3d1}.followup-questions button:focus-visible{outline:3px solid #7b3029;outline-offset:3px}
 
 #status:empty,#answer-feedback:empty,.answer-note:empty{display:none}#mode{display:none}.person-relationship[hidden]{display:none}
-
-/* Leave clear page-scroll gutters around the smaller mobile model window. */
-@media(max-width:700px){#stage{width:calc(100% - 32px);height:clamp(200px,36svh,320px);min-height:0;max-height:none;margin-inline:auto}}
