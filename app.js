@@ -76,7 +76,7 @@ function route(){
  document.title=`${({home:"家书万金",about:"什么是家书万金",era:"1950—1965年代介绍",game:"走进他们的人生",scan:"扫描识物",credits:"制作人员",missing:"页面未收录"})[activePage]}${activePage==="home"?"":"｜家书万金"}`;
  window.scrollTo(0,0);$("#content").focus({preventScroll:true});
  if(item)openItem(item);
- if(activePage==="scan"&&!item){setStatus("正在准备识别资料…");window.ExhibitRecognizer?.ready(({received,total})=>{if(activePage==='scan'&&!stream)setStatus(total?'正在下载识别资料 '+Math.round(received/total*100)+'%':'已下载 '+Math.round(received/1024)+' KB');}).then(()=>{if(activePage==='scan'&&!stream)setStatus('已就绪，点击开始识别。');}).catch(()=>{if(activePage==='scan'&&!stream)setStatus('资料未加载，点击开始识别重试。');});}
+ if(activePage==="scan"&&!item){const warmGeneration=scanGeneration;setStatus("正在准备识别资料…");window.ExhibitRecognizer?.ready(({received,total})=>{if(activePage==='scan'&&!stream&&scanGeneration===warmGeneration)setStatus(total?'正在下载识别资料 '+Math.round(received/total*100)+'%':'已下载 '+Math.round(received/1024)+' KB');}).then(()=>{if(activePage==='scan'&&!stream&&scanGeneration===warmGeneration)setStatus('已就绪，点击开始识别。');}).catch(()=>{if(activePage==='scan'&&!stream&&scanGeneration===warmGeneration)setStatus('资料未加载，点击开始识别重试。');});}
 }
 function frameFrom(source,width,height){
  const scale=Math.min(1,640/Math.max(width,height));
