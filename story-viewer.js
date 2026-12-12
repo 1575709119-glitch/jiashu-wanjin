@@ -79,11 +79,11 @@ async function listen(passage,{restart=false}={}){
  try{await playing;if(id===requestId){status('');prefetchNext();}}catch{if(id===requestId)status('原声未能播放，请点击回答下方的播放按钮重试。');}voiceButtons();
 }
 function sourceMotion(now,talking){
- avatar?.tick(0,0,false);
+ avatar?.tick(now/1000,voiceLevel,talking);
  const at=audio.currentTime/(speech?.step||.05),levels=speech?.levels||[];
  const targetLevel=talking?levels[Math.min(levels.length-1,Math.floor(at))]||0:0;voiceLevel+=(targetLevel-voiceLevel)*.45;
  const blink=Math.exp(-Math.pow(((now/1000)%4.7-3.1)/.075,2));
- avatar?.model?.traverse(o=>{if(!o.morphTargetDictionary)return;const values={Jaw_Open:voiceLevel*.75,Lip_Round:voiceLevel*(.25+.18*Math.sin(audio.currentTime*7)),Lip_Wide:voiceLevel*.15,Blink:blink,Head_Nod:talking?.07*Math.sin(audio.currentTime*1.5):0,Head_Turn:talking?.08*Math.sin(audio.currentTime*.7):0,Body_Lean:.12};for(const [name,value]of Object.entries(values)){const i=o.morphTargetDictionary[name];if(i!==undefined)o.morphTargetInfluences[i]=value;}});
+ avatar?.model?.traverse(o=>{if(!o.morphTargetDictionary)return;const values={Jaw_Open:voiceLevel*.75,Lip_Round:voiceLevel*(.25+.18*Math.sin(audio.currentTime*7)),Lip_Wide:voiceLevel*.15,Blink:blink};for(const [name,value]of Object.entries(values)){const i=o.morphTargetDictionary[name];if(i!==undefined)o.morphTargetInfluences[i]=value;}});
 }
 function animate(now){
  if(disposed||document.hidden)return;
@@ -155,7 +155,7 @@ async function init(){
   try{if(new URLSearchParams(location.search).has('compat'))throw Error('compat');renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'});}catch{software=true;renderer=createCPUPreview(host);}
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0,0);renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
   if(!software)host.append(renderer.domElement);resize();reset();
-  avatar=await (person==='wei'?createWeiAvatar: createSpeakingAvatar)({onProgress:status,software});scene.add(avatar.group);
+  avatar=await (person==='wei'?createWeiAvatar: createSpeakingAvatar)({onProgress:status,software,externalSpeech:true});scene.add(avatar.group);
   $('#mode').textContent=software?'兼容三维预览':'三维人物';status(software?'当前为简化预览，画质与动作流畅度较低；原声和字幕正常可用。':'');
   attachGestures(renderer.domElement);renderer.setAnimationLoop(animate);
   renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();audio.pause();status('三维显示已中断，请重新加载人物。');$('#retry-model').hidden=false;});

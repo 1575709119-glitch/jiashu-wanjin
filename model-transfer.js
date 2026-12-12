@@ -1,5 +1,5 @@
 import {modelPackets} from './model-packets.js?v=model16';
-const pending=new Map();
+const pending=globalThis[Symbol.for('jiashu.modelDownloads')] ||= new Map();
 async function valid(buffer,spec){
  const v=new DataView(buffer);if(buffer.byteLength!==spec.bytes||v.getUint32(0,true)!==0x46546c67||v.getUint32(8,true)!==buffer.byteLength)throw Error('人物资源不完整');
  if(globalThis.crypto?.subtle){const hash=await crypto.subtle.digest('SHA-256',buffer);const text=[...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');if(text!==spec.sha256)throw Error('人物资源校验失败');}

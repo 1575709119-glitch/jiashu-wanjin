@@ -2,8 +2,8 @@ import * as T from './vendor/three.module.min.js';
 import {loadCharacterModel,loadSync} from './model-loader.js?v=model17';
 import {speechPose} from './phonetic-sync.js';
 const modelURL='assets/theatre/yan-interview-complete.glb';
-export async function createSpeakingAvatar({onProgress,software=false}={}){
- let sync=[];loadSync('assets/theatre/yan-sync.json').then(data=>sync=data).catch(()=>{});const gltf=await loadCharacterModel(modelURL,'assets/theatre/yan-cpu-preview.glb',onProgress,software);const group=new T.Group(),model=gltf.scene;
+export async function createSpeakingAvatar({onProgress,software=false,externalSpeech=false}={}){
+ let sync=[];if(!externalSpeech)loadSync('assets/theatre/yan-sync.json').then(data=>sync=data).catch(()=>{});const gltf=await loadCharacterModel(modelURL,'assets/theatre/yan-cpu-preview.glb',onProgress,software);const group=new T.Group(),model=gltf.scene;
  group.name='Yan_Interview_Character';model.scale.setScalar(.72);model.position.y=.952006*.72;group.add(model);
  const jaw=model.getObjectByName('Jaw'),jawRest=jaw?.quaternion.clone();
  const mixer=new T.AnimationMixer(model),actions=[];
@@ -12,7 +12,7 @@ export async function createSpeakingAvatar({onProgress,software=false}={}){
  model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;if(o.morphTargetDictionary)morphs.push(o);}});
  let lastSpeech=0,lastFrame=performance.now()/1000;const smoothed=new Map();let smoothJaw=jawRest?.clone();
  function tick(time,level,talking){
-  if(talking&&Number.isFinite(time))lastSpeech=T.MathUtils.clamp(time,0,duration);
+  if((talking||externalSpeech)&&Number.isFinite(time))lastSpeech=externalSpeech?time%63:T.MathUtils.clamp(time,0,duration);
   for(const action of actions){action.paused=false;action.enabled=true;}
   mixer.setTime(lastSpeech<63?lastSpeech:63+(lastSpeech-63)*5/6.3);
   const pose=speechPose(sync,[0,21,63],lastSpeech,talking);
